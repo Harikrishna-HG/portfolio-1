@@ -1,3 +1,4 @@
+import { Fragment, type ReactNode } from "react";
 import Sidebar from "@/components/Sidebar";
 import ScrollProgress from "@/components/ScrollProgress";
 import Home from "@/components/Home";
@@ -6,11 +7,26 @@ import Research from "@/components/Research";
 import Notes from "@/components/Notes";
 import Skills from "@/components/Skills";
 import Education from "@/components/Education";
-import Activities from "@/components/Activities";
+import Timeline from "@/components/Timeline";
 import Certifications from "@/components/Certifications";
 import Languages from "@/components/Languages";
 import Contact from "@/components/Contact";
-import { sectionAvailability } from "@/lib/data";
+import { navSections, type SectionId } from "@/lib/data";
+
+/** Which component renders each section. Order and visibility come from `navSections`. */
+const sectionComponents: Record<SectionId, () => ReactNode> = {
+  home: () => <Home />,
+  experience: () => <Timeline id="experience" />,
+  projects: () => <Projects />,
+  skills: () => <Skills />,
+  education: () => <Education />,
+  certifications: () => <Certifications />,
+  activities: () => <Timeline id="activities" />,
+  research: () => <Research />,
+  notes: () => <Notes />,
+  languages: () => <Languages />,
+  contact: () => <Contact />,
+};
 
 export default function Page() {
   return (
@@ -21,16 +37,9 @@ export default function Page() {
       <ScrollProgress />
       <Sidebar />
       <main className="main-content" id="main" tabIndex={-1}>
-        {sectionAvailability.home ? <Home /> : null}
-        {sectionAvailability.projects ? <Projects /> : null}
-        {sectionAvailability.research ? <Research /> : null}
-        {sectionAvailability.notes ? <Notes /> : null}
-        {sectionAvailability.skills ? <Skills /> : null}
-        {sectionAvailability.education ? <Education /> : null}
-        {sectionAvailability.activities ? <Activities /> : null}
-        {sectionAvailability.certifications ? <Certifications /> : null}
-        {sectionAvailability.languages ? <Languages /> : null}
-        {sectionAvailability.contact ? <Contact /> : null}
+        {navSections.map(({ id }) => (
+          <Fragment key={id}>{sectionComponents[id]()}</Fragment>
+        ))}
       </main>
     </>
   );

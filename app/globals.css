@@ -10,42 +10,71 @@
 }
 
 :root {
+  color-scheme: light;
   --bg: #ffffff;
   --bg-secondary: #f4f4f4;
   --bg-sidebar: #f9f9f9;
   --border: #d4d4d4;
   --text-primary: #111111;
   --text-secondary: #555555;
-  --text-muted: #888888;
-  --accent: #8000ff;
-  --accent-strong: #5a00cc;
-  --accent-text: #5a00cc;
-  --link: #5a00cc;
+  /* ≥ 4.5:1 on every light background (5.3:1 on --bg, 4.85:1 on --bg-secondary) */
+  --text-muted: #6b6b6b;
+  --accent: #111111;
+  --accent-strong: #111111;
+  --accent-text: #111111;
+  --link: #1a1a1a;
   --sidebar-width: 240px;
-  --font-fallback: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto,
-    Helvetica, Arial, sans-serif;
+  /* Fixed mobile top bar. JS reads this too (lib/gsap.ts → topbarHeight). */
+  --topbar-height: 56px;
+  /* Longest comfortable line of running text. */
+  --measure: 68ch;
+  /*
+   * Type scale. Use these steps rather than one-off sizes:
+   *   12px  uppercase eyebrow labels only
+   *   13px  tags and small metadata
+   *   14px  metadata (dates, places, secondary links)
+   *   15px  descriptions inside project cards (narrow columns)
+   *   16px  running text
+   *   18px  entry titles
+   *   22px  section headings
+   */
+  --font-fallback:
+    ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Helvetica,
+    Arial, sans-serif;
 }
 
 .dark {
+  color-scheme: dark;
   --bg: #1c1c1e;
   --bg-secondary: #242426;
   --bg-sidebar: #161618;
   --border: #333336;
   --text-primary: #e8e8e8;
   --text-secondary: #aaaaaa;
-  --text-muted: #666668;
-  --accent: #8000ff;
-  --accent-strong: #a855f7;
-  --accent-text: #b388ff;
-  --link: #b388ff;
+  /* ≥ 4.5:1 on every dark background (5.2:1 on --bg, 4.8:1 on --bg-secondary) */
+  --text-muted: #8e8e93;
+  --accent: #e8e8e8;
+  --accent-strong: #e8e8e8;
+  --accent-text: #e8e8e8;
+  --link: #e8e8e8;
 }
 
 html {
   font-family: var(--font-lato), var(--font-fallback);
 }
 
+/* Hides the English first paint for Nepali-mode visitors until React applies
+   the language. The delayed animation is a failsafe: if JS is slow or fails,
+   the page still appears after 1.5s instead of staying blank. */
 html.lang-pending {
   visibility: hidden;
+  animation: lang-reveal 0s linear 1.5s forwards;
+}
+
+@keyframes lang-reveal {
+  to {
+    visibility: visible;
+  }
 }
 
 body {
@@ -53,8 +82,10 @@ body {
   color: var(--text-primary);
   font-family: var(--font-lato), var(--font-fallback);
   font-size: 16px;
-  line-height: 1.7;
-  transition: background-color 0.2s, color 0.2s;
+  line-height: 1.65;
+  transition:
+    background-color 0.2s,
+    color 0.2s;
 }
 
 a {
@@ -83,30 +114,12 @@ h3 {
   text-wrap: balance;
 }
 
-/* Plain (non-link) text shifts to brand purple while hovered */
-h1,
-h2,
-h3,
-p,
-li,
-dd,
-dt {
-  transition: color 0.15s;
-}
-
-h1:hover,
-h2:hover,
-h3:hover,
-p:hover,
-li:hover,
-dd:hover,
-dt:hover {
-  color: var(--accent-text);
-}
+/* Only interactive elements react to hover. Plain text never does: a hover
+   response tells people something is clickable. */
 
 ::selection {
   background: var(--accent);
-  color: #ffffff;
+  color: var(--bg);
 }
 
 :focus-visible {
@@ -198,7 +211,7 @@ dt:hover {
 .sidebar-title {
   margin-bottom: 32px;
   color: var(--text-muted);
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 400;
   line-height: 1.4;
 }
@@ -206,7 +219,7 @@ dt:hover {
 .nav-section-label {
   margin-bottom: 6px;
   color: var(--text-muted);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
   letter-spacing: 0.12em;
   text-transform: uppercase;
@@ -216,7 +229,7 @@ dt:hover {
   position: relative;
   display: block;
   width: 100%;
-  padding: 5px 0;
+  padding: 4px 0;
   color: var(--text-secondary);
   font-family: var(--font-lato), var(--font-fallback);
   font-size: 14px;
@@ -282,7 +295,11 @@ dt:hover {
   background: none;
   border: 1px solid var(--border);
   cursor: pointer;
-  transition: all 0.15s;
+  /* Hover properties only. GSAP animates opacity, visibility and transform, and a CSS transition on those fights it. */
+  transition:
+    color 0.15s,
+    background-color 0.15s,
+    border-color 0.15s;
 }
 
 .toggle-btn:hover {
@@ -326,7 +343,9 @@ dt:hover {
   background: none;
   border: 1px solid var(--border);
   cursor: pointer;
-  transition: color 0.15s, border-color 0.15s;
+  transition:
+    color 0.15s,
+    border-color 0.15s;
 }
 
 .menu-toggle:hover {
@@ -353,7 +372,9 @@ dt:hover {
   background: none;
   border: none;
   cursor: pointer;
-  transition: background 0.15s, color 0.15s;
+  transition:
+    background 0.15s,
+    color 0.15s;
 }
 
 .lang-toggle-btn.active {
@@ -393,29 +414,33 @@ dt:hover {
   pointer-events: none;
 }
 
+/*
+ * Every section shares one column: 1040px box, 920px of content. That gives
+ * the whole page a single left and right edge. Sections are separated by
+ * space and a real heading, not by a divider line.
+ */
 .section {
-  max-width: 920px;
-  padding: 64px 60px;
-  border-bottom: 1px solid var(--border);
+  max-width: 1040px;
+  padding: 48px 60px;
   scroll-margin-top: 0;
 }
 
-.section.section-wide {
-  max-width: 1100px;
+.section:first-child {
+  padding-top: 72px;
 }
 
 .section:last-child {
-  border-bottom: none;
+  padding-bottom: 96px;
 }
 
+/* Section heading (an <h2>) */
 .section-label {
-  margin: 0 0 20px;
-  color: var(--text-muted);
-  font-size: 11px;
+  margin: 0 0 24px;
+  color: var(--text-primary);
+  font-size: 22px;
   font-weight: 700;
-  line-height: 1.4;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
 }
 
 /* ============================================================
@@ -424,31 +449,49 @@ dt:hover {
 .home-header {
   display: flex;
   align-items: flex-start;
-  gap: 32px;
+  gap: 28px;
   margin-bottom: 36px;
 }
 
+/* Head-and-shoulders portrait, shown as a circle */
 .profile-img {
   flex-shrink: 0;
-  width: 90px;
-  height: 90px;
+  width: 112px;
+  height: 112px;
   object-fit: cover;
   object-position: center;
-  border: 1px solid var(--border);
+  border-radius: 50%;
 }
 
+/* The one dominant element of the first screen */
 .home-name {
-  margin-bottom: 8px;
+  margin-bottom: 10px;
   color: var(--text-primary);
-  font-size: 32px;
-  font-weight: 900;
+  font-size: clamp(32px, 5.2vw, 46px);
+  font-weight: 700;
   line-height: 1.1;
   letter-spacing: -0.02em;
   word-break: keep-all;
 }
 
+/* Role · location: the first thing after the name a recruiter needs */
+.home-role {
+  margin-bottom: 4px;
+  color: var(--text-primary);
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+/* Primary calls to action, above the fold */
+.home-cta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 20px 0 6px;
+}
+
 .home-subtitle {
-  margin-bottom: 10px;
   color: var(--text-secondary);
   font-size: 14px;
   font-weight: 400;
@@ -458,16 +501,17 @@ dt:hover {
 .home-contact-inline {
   display: flex;
   flex-wrap: wrap;
-  gap: 14px;
-  margin-top: 10px;
+  gap: 6px 20px;
+  margin-top: 12px;
 }
 
 .home-contact-link {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  gap: 6px;
+  min-height: 24px; /* WCAG 2.5.8 target size */
   color: var(--text-muted);
-  font-size: 13px;
+  font-size: 14px;
   text-decoration: none;
   transition: color 0.15s;
 }
@@ -481,17 +525,12 @@ dt:hover {
 .bio-text {
   color: var(--text-secondary);
   font-size: 16px;
-  line-height: 1.8;
+  line-height: 1.7;
 }
 
 .bio-text p {
-  max-width: 70ch;
+  max-width: var(--measure);
   margin-bottom: 16px;
-  transition: color 0.15s;
-}
-
-.bio-text p:hover {
-  color: var(--accent-text);
 }
 
 .bio-text p:last-child {
@@ -534,16 +573,21 @@ dt:hover {
 .cv-btn {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  padding: 5px 12px;
+  gap: 7px;
+  padding: 9px 16px;
   color: #111;
-  font-size: 12px;
+  font-size: 13px;
+  line-height: 1.5;
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
   text-decoration: none;
   border: 1.5px solid #111;
-  transition: all 0.15s;
+  /* Hover properties only. GSAP animates opacity, visibility and transform, and a CSS transition on those fights it. */
+  transition:
+    color 0.15s,
+    background-color 0.15s,
+    border-color 0.15s;
 }
 
 .cv-btn:hover {
@@ -565,12 +609,28 @@ dt:hover {
   border-color: var(--accent-strong);
 }
 
+/* Filled variant for the primary action; inverts on hover. */
+.cv-btn--solid,
+.dark .cv-btn--solid {
+  color: var(--bg);
+  background: var(--accent-strong);
+  border-color: var(--accent-strong);
+}
+
+.cv-btn--solid:hover,
+.dark .cv-btn--solid:hover {
+  color: var(--text-primary);
+  background: transparent;
+  border-color: var(--text-primary);
+}
+
 /* ============================================================
    Projects
    ============================================================ */
 .projects-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  /* 1 column on phones, 2 on tablets, more on desktop; min() avoids overflow below 292px */
+  grid-template-columns: repeat(auto-fill, minmax(min(260px, 100%), 1fr));
   gap: 16px;
 }
 
@@ -580,7 +640,9 @@ dt:hover {
   background: var(--bg);
   border: 1px solid var(--border);
   cursor: default;
-  transition: background 0.15s, border-color 0.15s;
+  transition:
+    background 0.15s,
+    border-color 0.15s;
 }
 
 .project-card:hover {
@@ -610,37 +672,20 @@ dt:hover {
   filter: grayscale(0%);
 }
 
-.project-thumb-placeholder {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 100%;
-  aspect-ratio: 16 / 9;
-  background: var(--bg-secondary);
-  border-bottom: 1px solid var(--border);
-}
-
-.project-thumb-placeholder span {
-  color: var(--text-muted);
-  font-size: 13px;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-}
-
 .project-body {
   display: flex;
   flex: 1;
   flex-direction: column;
-  padding: 16px;
+  padding: 20px;
 }
 
 .project-date-col {
   display: flex;
   align-items: center;
   gap: 6px;
-  margin-bottom: 5px;
+  margin-bottom: 6px;
   color: var(--text-muted);
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 400;
 }
 
@@ -649,10 +694,11 @@ dt:hover {
   flex-wrap: wrap;
   align-items: center;
   gap: 6px;
-  margin-bottom: 6px;
+  margin-bottom: 8px;
   color: var(--text-primary);
-  font-size: 16px;
+  font-size: 18px;
   font-weight: 700;
+  line-height: 1.3;
 }
 
 .project-name a,
@@ -675,19 +721,21 @@ dt:hover {
   text-decoration: underline;
 }
 
+/* 15px: one step below running text, because card columns are narrow */
 .project-desc {
   flex: 1;
-  margin-bottom: 12px;
+  margin-bottom: 16px;
   color: var(--text-secondary);
-  font-size: 14px;
+  font-size: 15px;
   line-height: 1.6;
 }
 
+/* Bottom-aligned so the Details button sits on one line across all cards */
 .project-footer {
   display: flex;
-  align-items: center;
+  align-items: flex-end;
   justify-content: space-between;
-  gap: 8px;
+  gap: 12px;
   margin-top: auto;
 }
 
@@ -704,44 +752,33 @@ dt:hover {
 }
 
 .tag {
-  padding: 1px 6px;
-  color: var(--text-muted);
-  font-size: 12px;
-  font-weight: 400;
-  letter-spacing: 0.02em;
-  border: 1px solid var(--border);
-}
-
-.chip {
-  display: inline-block;
   padding: 2px 8px;
-  color: var(--chip-text, var(--text-secondary));
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  white-space: nowrap;
-  background: var(--chip-bg, var(--bg-secondary));
-}
-
-.dark .chip {
-  color: var(--chip-dark-text, var(--text-secondary));
-  background: var(--chip-dark-bg, var(--bg-secondary));
+  color: var(--text-muted);
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 1.5;
+  letter-spacing: 0.01em;
+  border: 1px solid var(--border);
 }
 
 .github-link {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  padding: 2px 7px;
+  padding: 3px 10px;
   color: var(--text-muted);
   font-family: var(--font-lato), var(--font-fallback);
-  font-size: 12px;
+  font-size: 13px;
+  line-height: 1.5;
   text-decoration: none;
   background: none;
   border: 1px solid var(--border);
   cursor: pointer;
-  transition: all 0.15s;
+  /* Hover properties only. GSAP animates opacity, visibility and transform, and a CSS transition on those fights it. */
+  transition:
+    color 0.15s,
+    background-color 0.15s,
+    border-color 0.15s;
 }
 
 .github-link:hover {
@@ -765,7 +802,9 @@ dt:hover {
   background: none;
   border: 1px solid var(--border);
   cursor: pointer;
-  transition: color 0.15s, border-color 0.15s;
+  transition:
+    color 0.15s,
+    border-color 0.15s;
 }
 
 .show-more-btn:hover {
@@ -780,17 +819,21 @@ dt:hover {
   margin-bottom: 16px;
 }
 
+/* Filters and the result count render only at 8+ projects (see Projects.tsx) */
 .filter-chip {
   padding: 4px 10px;
   color: var(--text-muted);
   font-family: var(--font-lato), var(--font-fallback);
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 700;
   letter-spacing: 0.04em;
   background: none;
   border: 1px solid var(--border);
   cursor: pointer;
-  transition: color 0.15s, border-color 0.15s, background 0.15s;
+  transition:
+    color 0.15s,
+    border-color 0.15s,
+    background 0.15s;
 }
 
 .filter-chip:hover {
@@ -807,7 +850,7 @@ dt:hover {
 .project-count {
   margin-bottom: 14px;
   color: var(--text-muted);
-  font-size: 12px;
+  font-size: 13px;
   letter-spacing: 0.06em;
   text-transform: uppercase;
 }
@@ -822,7 +865,7 @@ dt:hover {
   display: inline-block;
   padding: 1px 6px;
   color: var(--text-muted);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -845,17 +888,19 @@ dt:hover {
    Shared section intro / honesty note
    ============================================================ */
 .section-intro {
-  margin-bottom: 10px;
+  max-width: var(--measure);
+  margin-bottom: 12px;
   color: var(--text-secondary);
-  font-size: 14px;
+  font-size: 16px;
   line-height: 1.7;
 }
 
 .section-note {
-  margin-bottom: 22px;
-  padding: 9px 14px;
+  max-width: var(--measure);
+  margin-bottom: 24px;
+  padding: 8px 14px;
   color: var(--text-muted);
-  font-size: 13px;
+  font-size: 14px;
   line-height: 1.6;
   border-left: 2px solid var(--border);
 }
@@ -870,7 +915,7 @@ dt:hover {
 }
 
 .research-item {
-  padding: 18px 0;
+  padding: 20px 0;
   border-top: 1px solid var(--border);
 }
 
@@ -881,14 +926,16 @@ dt:hover {
 .research-title {
   margin-bottom: 6px;
   color: var(--text-primary);
-  font-size: 16px;
+  font-size: 18px;
   font-weight: 700;
+  line-height: 1.3;
 }
 
 .research-desc {
-  margin-bottom: 10px;
+  max-width: var(--measure);
+  margin-bottom: 12px;
   color: var(--text-secondary);
-  font-size: 14px;
+  font-size: 16px;
   line-height: 1.7;
 }
 
@@ -896,7 +943,7 @@ dt:hover {
 .note-topics {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px;
+  gap: 6px;
 }
 
 /* ============================================================
@@ -908,7 +955,7 @@ dt:hover {
 }
 
 .note-item {
-  padding: 18px 0;
+  padding: 20px 0;
   border-top: 1px solid var(--border);
 }
 
@@ -926,41 +973,43 @@ dt:hover {
 
 .note-date {
   color: var(--text-muted);
-  font-size: 12px;
+  font-size: 13px;
 }
 
 .note-title {
   margin-bottom: 8px;
   color: var(--text-primary);
-  font-size: 16px;
+  font-size: 18px;
   font-weight: 700;
+  line-height: 1.3;
 }
 
 .note-label {
   display: block;
   margin-bottom: 4px;
   color: var(--text-muted);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
 }
 
 .note-summary {
+  max-width: var(--measure);
   margin-bottom: 8px;
   color: var(--text-secondary);
-  font-size: 14px;
+  font-size: 16px;
   line-height: 1.7;
 }
 
 .note-source {
   color: var(--text-muted);
-  font-size: 13px;
+  font-size: 14px;
   line-height: 1.6;
 }
 
 .note-source-label {
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -975,13 +1024,13 @@ dt:hover {
 }
 
 /* ============================================================
-   Skills
+   Skills — one row per category, keywords as a plain text list
    ============================================================ */
 .skill-row {
   display: grid;
-  grid-template-columns: 130px 1fr;
-  align-items: start;
-  gap: 16px;
+  grid-template-columns: 200px 1fr;
+  align-items: baseline;
+  gap: 24px;
   padding: 14px 0;
   border-bottom: 1px solid var(--border);
 }
@@ -991,57 +1040,68 @@ dt:hover {
 }
 
 .skill-category {
-  padding-top: 1px;
-  color: var(--text-secondary);
-  font-size: 13px;
+  color: var(--text-primary);
+  font-size: 16px;
   font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
+  line-height: 1.5;
 }
 
-.skill-keywords {
+.skill-list {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px;
+  padding: 0;
+  color: var(--text-secondary);
+  font-size: 16px;
+  line-height: 1.7;
+  list-style: none;
+}
+
+/* The dot trails each item, so a wrapped line never starts with one. */
+.skill-list li:not(:last-child)::after {
+  content: "·";
+  margin: 0 9px;
+  color: var(--text-muted);
 }
 
 /* ============================================================
    Education
    ============================================================ */
 .edu-item {
-  padding: 0 0 28px;
+  padding: 20px 0;
+  border-bottom: 1px solid var(--border);
 }
 
-.edu-item:not(:last-child) {
-  margin-bottom: 28px;
-  border-bottom: 1px solid var(--border);
+.edu-item:first-child {
+  border-top: 1px solid var(--border);
 }
 
 .edu-header {
   display: grid;
   grid-template-columns: 1fr auto;
   align-items: start;
-  gap: 12px;
+  gap: 24px;
   margin-bottom: 4px;
 }
 
 .edu-institution {
   color: var(--text-primary);
-  font-size: 16px;
+  font-size: 18px;
   font-weight: 700;
+  line-height: 1.3;
 }
 
 .edu-date {
   padding-top: 2px;
   color: var(--text-muted);
-  font-size: 13px;
+  font-size: 14px;
   white-space: nowrap;
 }
 
 .edu-degree {
-  margin-bottom: 3px;
+  max-width: var(--measure);
+  margin-bottom: 2px;
   color: var(--text-secondary);
-  font-size: 15px;
+  font-size: 16px;
 }
 
 .edu-location {
@@ -1051,12 +1111,12 @@ dt:hover {
 }
 
 .edu-coursework {
-  margin-top: 12px;
+  margin-top: 16px;
 }
 
 .edu-coursework-label {
   display: block;
-  margin-bottom: 6px;
+  margin-bottom: 8px;
   color: var(--text-muted);
   font-size: 12px;
   font-weight: 700;
@@ -1067,7 +1127,7 @@ dt:hover {
 .edu-coursework-tags {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px;
+  gap: 6px;
 }
 
 .edu-score {
@@ -1078,17 +1138,19 @@ dt:hover {
 }
 
 .edu-highlights {
+  max-width: var(--measure);
+  margin-top: 16px;
   padding: 0;
   list-style: none;
 }
 
 .edu-highlights li {
   position: relative;
-  margin-bottom: 4px;
-  padding-left: 16px;
+  margin-bottom: 6px;
+  padding-left: 18px;
   color: var(--text-secondary);
-  font-size: 14px;
-  line-height: 1.5;
+  font-size: 16px;
+  line-height: 1.6;
 }
 
 .edu-highlights li::before {
@@ -1099,14 +1161,14 @@ dt:hover {
 }
 
 /* ============================================================
-   Activities
+   Timeline — Experience and Activities
    ============================================================ */
 .activity-item {
   display: grid;
   grid-template-columns: 1fr auto;
   align-items: start;
-  gap: 16px;
-  padding: 16px 0;
+  gap: 0 24px;
+  padding: 20px 0;
   border-bottom: 1px solid var(--border);
 }
 
@@ -1120,20 +1182,25 @@ dt:hover {
   align-items: baseline;
   gap: 8px;
   color: var(--text-primary);
-  font-size: 15px;
+  font-size: 18px;
   font-weight: 700;
+  line-height: 1.3;
 }
 
 .activity-project-link {
-  padding: 1px 7px;
+  padding: 1px 8px;
   color: var(--text-muted);
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 700;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.04em;
   white-space: nowrap;
   text-decoration: none;
   border: 1px solid var(--border);
-  transition: all 0.15s;
+  /* Hover properties only. GSAP animates opacity, visibility and transform, and a CSS transition on those fights it. */
+  transition:
+    color 0.15s,
+    background-color 0.15s,
+    border-color 0.15s;
 }
 
 .activity-project-link:hover {
@@ -1144,39 +1211,44 @@ dt:hover {
 }
 
 .activity-role {
-  margin-top: 2px;
+  margin-top: 4px;
   color: var(--text-secondary);
-  font-size: 14px;
+  font-size: 16px;
 }
 
 .activity-location {
   margin-top: 2px;
   color: var(--text-muted);
-  font-size: 13px;
+  font-size: 14px;
 }
 
 .activity-date {
   padding-top: 2px;
   color: var(--text-muted);
-  font-size: 13px;
+  font-size: 14px;
   text-align: right;
   white-space: nowrap;
 }
 
 .activity-highlights {
   grid-column: 1 / -1;
-  margin-top: 8px;
+  max-width: var(--measure);
+  margin-top: 14px;
   padding: 0;
   list-style: none;
 }
 
 .activity-highlights li {
   position: relative;
-  margin-bottom: 5px;
-  padding-left: 16px;
+  margin-bottom: 6px;
+  padding-left: 18px;
   color: var(--text-secondary);
-  font-size: 14px;
+  font-size: 16px;
   line-height: 1.6;
+}
+
+.activity-highlights li:last-child {
+  margin-bottom: 0;
 }
 
 .activity-highlights li::before {
@@ -1195,34 +1267,53 @@ dt:hover {
   color: var(--accent-text);
 }
 
-.activity-photos {
+/* ============================================================
+   Proof links — certificates and photos that open in a lightbox
+   (shared by the timeline and Awards & Certifications)
+   ============================================================ */
+.photo-links {
   display: flex;
-  grid-column: 1 / -1;
-  gap: 8px;
-  margin-top: 14px;
+  flex-wrap: wrap;
+  gap: 4px 20px;
+  margin-top: 10px;
 }
 
-.activity-photo-fig {
-  flex: 1;
-  min-width: 0;
-  margin: 0;
-}
-
-.activity-photo {
-  display: block;
-  width: 100%;
-  height: 150px;
-  object-fit: cover;
-  border: 1px solid var(--border);
-  cursor: zoom-in;
-}
-
-.activity-photo-caption {
-  margin-top: 5px;
+.photo-link {
+  display: inline-flex;
+  align-items: flex-start;
+  gap: 6px;
+  min-height: 24px; /* WCAG 2.5.8 target size */
+  padding: 0;
   color: var(--text-muted);
-  font-size: 12px;
-  line-height: 1.4;
-  text-align: center;
+  font-family: inherit;
+  font-size: 14px;
+  line-height: 1.5;
+  text-align: left;
+  text-decoration: underline;
+  text-decoration-color: var(--border);
+  text-underline-offset: 3px;
+  background: none;
+  border: none;
+  cursor: pointer;
+  transition:
+    color 0.15s,
+    text-decoration-color 0.15s;
+}
+
+.photo-link:hover {
+  color: var(--text-primary);
+  text-decoration-color: currentColor;
+}
+
+/* Sits on the first line when a long caption wraps */
+.photo-link svg {
+  flex-shrink: 0;
+  margin-top: 4px;
+}
+
+.activity-photos {
+  grid-column: 1 / -1;
+  margin-top: 12px;
 }
 
 /* Lightbox */
@@ -1270,10 +1361,10 @@ dt:hover {
    ============================================================ */
 .award-item {
   display: grid;
-  grid-template-columns: 60px 1fr;
-  align-items: start;
+  grid-template-columns: 64px 1fr;
+  align-items: baseline;
   gap: 16px;
-  padding: 14px 0;
+  padding: 16px 0;
   border-bottom: 1px solid var(--border);
 }
 
@@ -1282,22 +1373,26 @@ dt:hover {
 }
 
 .award-year {
-  padding-top: 2px;
   color: var(--text-muted);
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 400;
 }
 
 .award-title {
   color: var(--text-primary);
-  font-size: 15px;
+  font-size: 16px;
   font-weight: 700;
+  line-height: 1.4;
 }
 
 .award-awarder {
   margin-top: 2px;
   color: var(--text-secondary);
   font-size: 14px;
+}
+
+.award-item .photo-links {
+  margin-top: 6px;
 }
 
 /* ============================================================
@@ -1318,15 +1413,15 @@ dt:hover {
 }
 
 .lang-name {
-  margin-bottom: 4px;
+  margin-bottom: 2px;
   color: var(--text-primary);
-  font-size: 15px;
+  font-size: 16px;
   font-weight: 700;
 }
 
 .lang-level {
   color: var(--text-secondary);
-  font-size: 13px;
+  font-size: 14px;
   white-space: pre-line;
 }
 
@@ -1337,8 +1432,8 @@ dt:hover {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 20px;
-  padding: 12px 0;
+  gap: 10px 24px;
+  padding: 14px 0;
   border-top: 1px solid var(--border);
   border-bottom: 1px solid var(--border);
 }
@@ -1346,9 +1441,10 @@ dt:hover {
 .contact-icon-btn {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 7px;
+  min-height: 24px; /* WCAG 2.5.8 target size */
   color: var(--text-secondary);
-  font-size: 14px;
+  font-size: 16px;
   text-decoration: none;
   white-space: nowrap;
   transition: color 0.15s;
@@ -1378,6 +1474,8 @@ dt:hover {
   flex-direction: column;
   width: min(680px, 100vw);
   height: 100vh;
+  /* Dynamic viewport: excludes mobile browser toolbars (iOS Safari) */
+  height: 100dvh;
   overflow: hidden;
   background: var(--bg);
   border-left: 1px solid var(--border);
@@ -1403,14 +1501,17 @@ dt:hover {
 
 .modal-date {
   color: var(--text-muted);
-  font-size: 12px;
+  font-size: 13px;
 }
 
+/* `pretty`, not `balance`: balancing put a dash at the start of a line */
 .modal-title {
   color: var(--text-primary);
   font-size: 22px;
-  font-weight: 900;
+  font-weight: 700;
+  line-height: 1.3;
   letter-spacing: -0.01em;
+  text-wrap: pretty;
 }
 
 .modal-close {
@@ -1425,7 +1526,11 @@ dt:hover {
   background: none;
   border: 1px solid var(--border);
   cursor: pointer;
-  transition: all 0.15s;
+  /* Hover properties only. GSAP animates opacity, visibility and transform, and a CSS transition on those fights it. */
+  transition:
+    color 0.15s,
+    background-color 0.15s,
+    border-color 0.15s;
 }
 
 .modal-close:hover {
@@ -1491,14 +1596,14 @@ dt:hover {
 
 .modal-content {
   color: var(--text-secondary);
-  font-size: 15px;
-  line-height: 1.75;
+  font-size: 16px;
+  line-height: 1.7;
 }
 
 .modal-tldr {
   margin-bottom: 12px;
   color: var(--text-secondary);
-  font-size: 15px;
+  font-size: 16px;
 }
 
 .modal-hr {
@@ -1510,10 +1615,10 @@ dt:hover {
 .modal-h2 {
   margin: 20px 0 8px;
   color: var(--text-primary);
-  font-size: 15px;
+  font-size: 12px;
   font-weight: 700;
   text-transform: uppercase;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.08em;
 }
 
 .modal-p {
@@ -1586,21 +1691,32 @@ dt:hover {
 /* Tablet / small laptop — sidebar still fixed, content gets tighter */
 @media (min-width: 769px) and (max-width: 1024px) {
   .section {
-    padding: 56px 36px;
+    padding: 44px 36px;
+  }
+
+  .section:first-child {
+    padding-top: 56px;
   }
 
   .skill-row {
-    grid-template-columns: 110px 1fr;
+    grid-template-columns: 160px 1fr;
+    gap: 16px;
   }
 }
 
 @media (max-width: 768px) {
+  /* Anchor jumps and keyboard focus stop below the fixed top bar
+     (WCAG 2.4.11 Focus Not Obscured). */
+  html {
+    scroll-padding-top: var(--topbar-height);
+  }
+
   .sidebar {
     flex-direction: row;
     align-items: center;
     width: 100%;
-    height: auto;
-    padding: 12px 20px;
+    height: var(--topbar-height);
+    padding: 0 20px;
     border-right: none;
     border-bottom: 1px solid var(--border);
     overflow: visible;
@@ -1679,13 +1795,22 @@ dt:hover {
   }
 
   .main-content {
-    margin-top: 59px;
+    margin-top: var(--topbar-height);
     margin-left: 0;
   }
 
-  .section {
-    padding: 40px 24px;
-    scroll-margin-top: 67px;
+  .section,
+  .section:first-child {
+    padding: 36px 24px;
+  }
+
+  .section:last-child {
+    padding-bottom: 64px;
+  }
+
+  /* 44px tall: comfortable to tap */
+  .cv-btn {
+    padding: 11px 16px;
   }
 
   .scroll-progress {
@@ -1694,62 +1819,56 @@ dt:hover {
 
   .home-header {
     flex-direction: column;
-    gap: 16px;
+    gap: 20px;
   }
 
-  .projects-grid {
-    grid-template-columns: 1fr;
+  .profile-img {
+    width: 96px;
+    height: 96px;
   }
 
   .filter-chip {
     padding: 7px 12px;
-    font-size: 13px;
   }
 
   .skill-row {
     grid-template-columns: 1fr;
-    gap: 8px;
-  }
-
-  .activity-photos {
-    flex-direction: column;
+    gap: 2px;
   }
 }
 
 /* Small phones (≤400px) — tighter padding, smaller heading */
 @media (max-width: 400px) {
   .sidebar {
-    padding: 10px 14px;
+    padding: 0 14px;
   }
 
   .sidebar-nav.open {
     padding: 12px 14px 16px;
   }
 
-  .section {
+  .section,
+  .section:first-child {
     padding: 32px 16px;
   }
 
-  .home-name {
-    font-size: 27px;
-  }
-
   .home-header {
-    gap: 12px;
+    gap: 16px;
   }
 
   .profile-img {
-    width: 72px;
-    height: 72px;
+    width: 88px;
+    height: 88px;
   }
 
-  .home-contact-inline {
-    gap: 10px;
+  /* Keep the three top-bar controls on one line at 320px */
+  .toggle-btn,
+  .lang-toggle-btn {
+    font-size: 11px;
   }
 
   .filter-chip {
     padding: 6px 10px;
-    font-size: 12px;
   }
 
   .modal-header {
@@ -1767,5 +1886,34 @@ dt:hover {
   .lang-item {
     flex-basis: 140px;
     padding: 14px 16px;
+  }
+}
+
+/* Narrow phones: stack dates under titles so long ranges don't squeeze them */
+@media (max-width: 480px) {
+  .activity-item {
+    grid-template-columns: 1fr;
+  }
+
+  .activity-date {
+    padding-top: 2px;
+    text-align: left;
+  }
+
+  .edu-header {
+    grid-template-columns: 1fr;
+    gap: 2px;
+  }
+}
+
+/* Ultra-wide: shift every section by the same offset so the column sits
+   closer to the centre while all left edges stay aligned. */
+@media (min-width: 1600px) {
+  .section {
+    margin-left: clamp(
+      0px,
+      calc((100vw - var(--sidebar-width) - 1040px) / 2),
+      200px
+    );
   }
 }

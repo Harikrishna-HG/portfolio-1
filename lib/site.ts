@@ -8,11 +8,14 @@ export const siteUrl =
 
 export const siteName = "Harikrishna Gautam Portfolio";
 
-/** Primary SEO title — also used for Open Graph and Twitter cards. */
-export const siteTitle = "Harikrishna Gautam — Full Stack Software Developer in Nepal";
+/**
+ * Primary SEO title (≤ 60 characters), also used for Open Graph and Twitter
+ * cards. Keep it in line with what the page actually shows.
+ */
+export const siteTitle = "Harikrishna Gautam — Software Developer in Kathmandu, Nepal";
 
-/** Primary meta description — also used for Open Graph and Twitter cards. */
+/** Primary meta description (≤ 160 characters), also used for social cards and JSON-LD. */
 export const siteDescription =
-  "Harikrishna Gautam is a full stack software developer in Nepal building web apps with React, Next.js, .NET, SQL Server and AWS, focused on secure development.";
+  "Software developer in Kathmandu, Nepal building production web systems with C#, ASP.NET Core, Laravel, SQL Server and MySQL.";
 
 export const siteDomain = siteUrl.replace(/^https?:\/\//, "").replace(/\/$/, "");

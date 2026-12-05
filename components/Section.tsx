@@ -3,41 +3,30 @@
 import { useRef, type ReactNode } from "react";
 import type { Bi } from "@/lib/data";
 import { useT } from "@/components/LanguageProvider";
-import { gsap, prefersReducedMotion, useIsoLayoutEffect } from "@/lib/gsap";
+import { useScrollReveal } from "@/lib/gsap";
 
 export default function Section({
   id,
   label,
-  wide = false,
   children,
 }: {
   id: string;
   label?: Bi;
-  wide?: boolean;
   children: ReactNode;
 }) {
   const t = useT();
   const ref = useRef<HTMLElement>(null);
 
-  useIsoLayoutEffect(() => {
-    if (prefersReducedMotion()) return;
-    const section = ref.current;
-    if (!section || !label) return;
-    const ctx = gsap.context(() => {
-      gsap.from(".section-label", {
-        autoAlpha: 0,
-        y: 14,
-        filter: "blur(6px)",
-        duration: 0.7,
-        ease: "power3.out",
-        scrollTrigger: { trigger: section, start: "top 85%", once: true },
-      });
-    }, section);
-    return () => ctx.revert();
-  }, []);
+  // Skipped automatically when there is no label (no `.section-label` to find).
+  useScrollReveal(ref, [
+    {
+      targets: ":scope > .section-label",
+      vars: { autoAlpha: 0, y: 14, filter: "blur(6px)", duration: 0.7 },
+    },
+  ]);
 
   return (
-    <section id={id} ref={ref} className={`section${wide ? " section-wide" : ""}`}>
+    <section id={id} ref={ref} className="section">
       {label ? <h2 className="section-label">{t(label)}</h2> : null}
       {children}
     </section>

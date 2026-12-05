@@ -3,42 +3,29 @@
 import { useRef } from "react";
 import Section from "@/components/Section";
 import { ContactIcon } from "@/components/Icons";
-import { contacts, navSections, profile, ui } from "@/lib/data";
+import { contacts, profile, resumeFileName, sectionLabel, ui } from "@/lib/data";
 import { useT } from "@/components/LanguageProvider";
-import { gsap, prefersReducedMotion, useIsoLayoutEffect } from "@/lib/gsap";
+import { useScrollReveal } from "@/lib/gsap";
 
 export default function Contact() {
   const t = useT();
   const rootRef = useRef<HTMLDivElement>(null);
-  const label = navSections.find((s) => s.id === "contact")?.label ?? ui.sections;
 
-  useIsoLayoutEffect(() => {
-    if (prefersReducedMotion() || !rootRef.current) return;
-    const ctx = gsap.context(() => {
-      gsap.from(".cv-btn", {
-        autoAlpha: 0,
-        scale: 0.88,
-        duration: 0.55,
-        ease: "back.out(1.8)",
-        scrollTrigger: { trigger: rootRef.current, start: "top 85%", once: true },
-      });
-      gsap.from(".contact-icon-btn", {
-        autoAlpha: 0,
-        y: 22,
-        duration: 0.5,
-        stagger: 0.07,
-        delay: 0.15,
-        ease: "power3.out",
-        scrollTrigger: { trigger: rootRef.current, start: "top 85%", once: true },
-      });
-    }, rootRef);
-    return () => ctx.revert();
-  }, []);
+  useScrollReveal(rootRef, [
+    {
+      targets: ".cv-btn",
+      vars: { autoAlpha: 0, scale: 0.88, duration: 0.55, ease: "back.out(1.8)" },
+    },
+    {
+      targets: ".contact-icon-btn",
+      vars: { autoAlpha: 0, y: 22, duration: 0.5, stagger: 0.07, delay: 0.15 },
+    },
+  ]);
 
   if (contacts.length === 0 && !profile.resumeUrl) return null;
 
   return (
-    <Section id="contact" label={label}>
+    <Section id="contact" label={sectionLabel("contact")}>
       <div ref={rootRef}>
         {profile.resumeUrl ? (
           <div className="section-top-row">
@@ -46,8 +33,7 @@ export default function Contact() {
               <a
                 className="cv-btn"
                 href={profile.resumeUrl}
-                target="_blank"
-                rel="noopener noreferrer"
+                download={resumeFileName}
               >
                 <ContactIcon name="resume" />
                 {t(ui.downloadCv)}
@@ -61,7 +47,7 @@ export default function Contact() {
             const external = contact.href.startsWith("http");
             return (
               <a
-                key={contact.label.en}
+                key={contact.href}
                 className="contact-icon-btn"
                 href={contact.href}
                 target={external ? "_blank" : undefined}

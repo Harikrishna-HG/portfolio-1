@@ -1,76 +1,39 @@
 "use client";
 
-import { useRef, type CSSProperties } from "react";
+import { useRef } from "react";
 import Section from "@/components/Section";
-import { navSections, skillColors, skills, ui } from "@/lib/data";
+import { sectionLabel, skills } from "@/lib/data";
 import { useT } from "@/components/LanguageProvider";
-import { gsap, prefersReducedMotion, useIsoLayoutEffect } from "@/lib/gsap";
+import { useScrollReveal } from "@/lib/gsap";
 
+/**
+ * Skills as plain text lists, one row per category. Deliberately not chips:
+ * forty boxes read as noise, while a line of text scans like a CV.
+ */
 export default function Skills() {
   const t = useT();
   const rootRef = useRef<HTMLDivElement>(null);
-  const skillsLabel = navSections.find((s) => s.id === "skills")?.label ?? ui.sections;
 
-  useIsoLayoutEffect(() => {
-    if (prefersReducedMotion() || !rootRef.current) return;
-    const ctx = gsap.context(() => {
-      gsap.from(".skill-row", {
-        autoAlpha: 0,
-        y: 32,
-        duration: 0.6,
-        stagger: 0.1,
-        ease: "power3.out",
-        scrollTrigger: { trigger: rootRef.current, start: "top 85%", once: true },
-      });
-      gsap.from(".skill-keywords > *", {
-        autoAlpha: 0,
-        scale: 0.6,
-        duration: 0.45,
-        stagger: 0.025,
-        delay: 0.35,
-        ease: "back.out(1.8)",
-        scrollTrigger: { trigger: rootRef.current, start: "top 85%", once: true },
-      });
-    }, rootRef);
-    return () => ctx.revert();
-  }, []);
+  useScrollReveal(rootRef, [
+    {
+      targets: ".skill-row",
+      vars: { autoAlpha: 0, y: 24, duration: 0.5, stagger: 0.08 },
+    },
+  ]);
 
   if (skills.length === 0) return null;
 
   return (
-    <Section id="skills" label={skillsLabel}>
+    <Section id="skills" label={sectionLabel("skills")}>
       <div ref={rootRef}>
         {skills.map((group) => (
           <div className="skill-row" key={group.category.en}>
-            <div className="skill-category">{t(group.category)}</div>
-            <div className="skill-keywords">
-              {group.keywords.map((keyword) => {
-                const color = skillColors[keyword];
-                if (!color) {
-                  return (
-                    <span className="tag" key={keyword}>
-                      {keyword}
-                    </span>
-                  );
-                }
-                return (
-                  <span
-                    className="chip"
-                    key={keyword}
-                    style={
-                      {
-                        "--chip-bg": color.bg,
-                        "--chip-text": color.text,
-                        "--chip-dark-bg": color.darkBg,
-                        "--chip-dark-text": color.darkText,
-                      } as CSSProperties
-                    }
-                  >
-                    {keyword}
-                  </span>
-                );
-              })}
-            </div>
+            <h3 className="skill-category">{t(group.category)}</h3>
+            <ul className="skill-list">
+              {group.keywords.map((keyword) => (
+                <li key={keyword}>{keyword}</li>
+              ))}
+            </ul>
           </div>
         ))}
       </div>

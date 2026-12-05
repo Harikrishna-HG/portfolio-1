@@ -7,12 +7,12 @@ import "./globals.css";
 
 const lato = Lato({
   subsets: ["latin"],
-  weight: ["400", "700", "900"],
+  weight: ["400", "700"],
   variable: "--font-lato",
   display: "swap",
 });
 
-const themeScript = `(function(){try{var t=localStorage.getItem('theme');if(t==='dark'){document.documentElement.classList.add('dark')}var l=localStorage.getItem('lang');if(l==='ne'){document.documentElement.classList.add('lang-pending')}}catch(e){}})();`;
+const themeScript = `(function(){try{var root=document.documentElement;var t=localStorage.getItem('theme');if(t==='dark'){root.classList.add('dark')}else{root.classList.remove('dark')}var l=localStorage.getItem('lang');if(l==='ne'){root.classList.add('lang-pending')}}catch(e){}})();`;
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
@@ -22,20 +22,15 @@ export const metadata: Metadata = {
   keywords: [
     "Harikrishna Gautam",
     "Software Developer Nepal",
+    "Software Developer Kathmandu",
+    "ASP.NET Core Developer Nepal",
+    ".NET Developer Nepal",
+    "C# Developer Nepal",
+    "Laravel Developer Nepal",
+    "PHP Developer Nepal",
+    "SQL Server Developer",
     "Full Stack Developer Nepal",
     "Web Developer Nepal",
-    "React Developer Nepal",
-    "Next.js Developer Nepal",
-    "ASP.NET Developer Nepal",
-    ".NET Developer Nepal",
-    "C# Developer",
-    "SQL Server Developer",
-    "AWS Developer",
-    "Microsoft Azure Developer",
-    "Cloud Developer",
-    "Cybersecurity Enthusiast",
-    "Secure Software Development",
-    "Portfolio Website",
   ],
   applicationName: siteName,
   alternates: { canonical: "/" },

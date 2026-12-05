@@ -4,7 +4,7 @@ import { useRef } from "react";
 import Image from "next/image";
 import Section from "@/components/Section";
 import { ContactIcon } from "@/components/Icons";
-import { bio, homeContact, profile } from "@/lib/data";
+import { bio, homeContact, profile, resumeFileName, ui } from "@/lib/data";
 import { useLang, useT } from "@/components/LanguageProvider";
 import {
   gsap,
@@ -47,9 +47,13 @@ export default function Home() {
           },
           0.15,
         )
-        .from(".home-subtitle", { autoAlpha: 0, y: 16, duration: 0.5 }, "-=0.25")
         .from(
-          ".home-contact-link",
+          [".home-role", ".home-subtitle"],
+          { autoAlpha: 0, y: 16, duration: 0.5, stagger: 0.08 },
+          "-=0.25",
+        )
+        .from(
+          [".home-cta > *", ".home-contact-link"],
           { autoAlpha: 0, y: 10, duration: 0.4, stagger: 0.06 },
           "-=0.25",
         );
@@ -78,20 +82,47 @@ export default function Home() {
   return (
     <Section id="home">
       <div className="home-header" ref={rootRef}>
-        <Image
-          className="profile-img"
-          src="/profile.jpeg"
-          alt={`${profile.name} — Software Developer`}
-          width={180}
-          height={180}
-          sizes="90px"
-          priority
-        />
+        {profile.photo ? (
+          <Image
+            className="profile-img"
+            src={profile.photo}
+            alt={`Portrait of ${profile.name}`}
+            width={224}
+            height={224}
+            sizes="112px"
+            loading="eager"
+            fetchPriority="high"
+          />
+        ) : null}
         <div>
           <h1 className="home-name" ref={nameRef}>
             {profile.name}
           </h1>
+          <p className="home-role">
+            {t(profile.title)}
+            {profile.location ? ` · ${t(profile.location)}` : null}
+          </p>
           <p className="home-subtitle">{t(profile.subtitle)}</p>
+          {profile.resumeUrl || profile.email ? (
+            <div className="home-cta">
+              {profile.resumeUrl ? (
+                <a
+                  className="cv-btn cv-btn--solid"
+                  href={profile.resumeUrl}
+                  download={resumeFileName}
+                >
+                  <ContactIcon name="resume" />
+                  {t(ui.downloadCv)}
+                </a>
+              ) : null}
+              {profile.email ? (
+                <a className="cv-btn" href={`mailto:${profile.email}`}>
+                  <ContactIcon name="mail" />
+                  {t(ui.emailMe)}
+                </a>
+              ) : null}
+            </div>
+          ) : null}
           <div className="home-contact-inline">
             {homeContact.map((contact) => {
               const external = contact.href.startsWith("http");

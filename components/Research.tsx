@@ -2,34 +2,25 @@
 
 import { useRef } from "react";
 import Section from "@/components/Section";
-import { navSections, researchInterests, ui } from "@/lib/data";
+import { researchInterests, sectionLabel } from "@/lib/data";
 import { useT } from "@/components/LanguageProvider";
-import { gsap, prefersReducedMotion, useIsoLayoutEffect } from "@/lib/gsap";
+import { useScrollReveal } from "@/lib/gsap";
 
 export default function Research() {
   const t = useT();
   const rootRef = useRef<HTMLDivElement>(null);
-  const label = navSections.find((s) => s.id === "research")?.label ?? ui.sections;
 
-  useIsoLayoutEffect(() => {
-    if (prefersReducedMotion() || !rootRef.current) return;
-    const ctx = gsap.context(() => {
-      gsap.from(".research-item", {
-        autoAlpha: 0,
-        y: 30,
-        duration: 0.6,
-        stagger: 0.1,
-        ease: "power3.out",
-        scrollTrigger: { trigger: rootRef.current, start: "top 85%", once: true },
-      });
-    }, rootRef);
-    return () => ctx.revert();
-  }, []);
+  useScrollReveal(rootRef, [
+    {
+      targets: ".research-item",
+      vars: { autoAlpha: 0, y: 30, duration: 0.6, stagger: 0.1 },
+    },
+  ]);
 
   if (researchInterests.interests.length === 0) return null;
 
   return (
-    <Section id="research" label={label}>
+    <Section id="research" label={sectionLabel("research")}>
       <div ref={rootRef}>
         <p className="section-intro">{t(researchInterests.intro)}</p>
         <p className="section-note">{t(researchInterests.note)}</p>

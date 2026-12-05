@@ -2,34 +2,25 @@
 
 import { useRef } from "react";
 import Section from "@/components/Section";
-import { navSections, readingNotes, ui } from "@/lib/data";
+import { readingNotes, sectionLabel, ui } from "@/lib/data";
 import { useT } from "@/components/LanguageProvider";
-import { gsap, prefersReducedMotion, useIsoLayoutEffect } from "@/lib/gsap";
+import { useScrollReveal } from "@/lib/gsap";
 
 export default function Notes() {
   const t = useT();
   const rootRef = useRef<HTMLDivElement>(null);
-  const label = navSections.find((s) => s.id === "notes")?.label ?? ui.sections;
 
-  useIsoLayoutEffect(() => {
-    if (prefersReducedMotion() || !rootRef.current) return;
-    const ctx = gsap.context(() => {
-      gsap.from(".note-item", {
-        autoAlpha: 0,
-        y: 30,
-        duration: 0.6,
-        stagger: 0.1,
-        ease: "power3.out",
-        scrollTrigger: { trigger: rootRef.current, start: "top 85%", once: true },
-      });
-    }, rootRef);
-    return () => ctx.revert();
-  }, []);
+  useScrollReveal(rootRef, [
+    {
+      targets: ".note-item",
+      vars: { autoAlpha: 0, y: 30, duration: 0.6, stagger: 0.1 },
+    },
+  ]);
 
   if (readingNotes.items.length === 0) return null;
 
   return (
-    <Section id="notes" label={label}>
+    <Section id="notes" label={sectionLabel("notes")}>
       <div ref={rootRef}>
         <p className="section-intro">{t(readingNotes.intro)}</p>
         <p className="section-note">{t(readingNotes.note)}</p>

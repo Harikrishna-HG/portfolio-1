@@ -9,6 +9,7 @@ export const bi = (en: string, ne: string = en): Bi => ({ en, ne });
 
 export type SectionId =
   | "home"
+  | "experience"
   | "projects"
   | "research"
   | "notes"
@@ -29,7 +30,10 @@ export type Profile = {
   initials: string;
   title: Bi;
   subtitle: Bi;
+  /** Square head-and-shoulders portrait under /public. Leave unset for no photo. */
+  photo?: string;
   location?: Bi;
+  phone?: string;
   email?: string;
   github?: string;
   linkedin?: string;
@@ -141,15 +145,17 @@ export type EducationItem = {
   highlights?: BiList;
 };
 
+/** An image shown as a thumbnail that opens in a lightbox. `src` is under /public. */
+export type Photo = {
+  src: string;
+  caption: Bi;
+};
+
 export type AwardItem = {
   year: string;
   title: string;
   awarder: string;
-};
-
-export type ActivityPhoto = {
-  src: string;
-  caption: Bi;
+  photos?: Photo[];
 };
 
 export type ActivityItem = {
@@ -159,7 +165,7 @@ export type ActivityItem = {
   date: Bi;
   link?: { label: Bi; href: string };
   highlights?: BiList;
-  photos?: ActivityPhoto[];
+  photos?: Photo[];
 };
 
 export type LanguageItem = {
@@ -170,22 +176,27 @@ export type LanguageItem = {
 export type ContactItem = {
   label: Bi;
   href: string;
-  icon: "mail" | "github" | "linkedin" | "twitter" | "globe" | "resume";
+  icon: "mail" | "phone" | "github" | "linkedin" | "twitter" | "globe" | "resume";
 };
 
 export const profile: Profile = {
   name: "Harikrishna Gautam",
   initials: "HG",
   title: {
-    en: "Software Developer | Full Stack, Cloud & Security",
-    ne: "सफ्टवेयर डेभलपर | फुल स्ट्याक, क्लाउड र सुरक्षा",
+    en: "Software Developer",
+    ne: "सफ्टवेयर डेभलपर",
   },
   subtitle: {
-    en: "Software developer in Nepal building full stack web applications with React, Next.js and .NET — with a focus on cloud and secure development.",
-    ne: "नेपालका सफ्टवेयर डेभलपर, React, Next.js र .NET मा फुल स्ट्याक वेब एप्लिकेसन बनाउँदै — क्लाउड र सुरक्षित विकासमा केन्द्रित।",
+    en: "C# / ASP.NET Core • PHP / Laravel • SQL Server / MySQL",
+    ne: "C# / ASP.NET Core • PHP / Laravel • SQL Server / MySQL",
   },
-  location: { en: "Nepal", ne: "नेपाल" },
+  // A tight crop of public/profile.jpeg. Swap in a plain-background portrait
+  // when you have one, or delete this line to show no photo.
+  photo: "/profile-portrait.jpg",
+  // City level only: this file ships to the browser, so keep street addresses out.
+  location: { en: "Kathmandu, Nepal", ne: "काठमाडौं, नेपाल" },
   email: "hrkshnagtm@gmail.com",
+  phone: "+977 9809457601",
   github: "https://github.com/Harikrishna-HG",
   linkedin: "https://www.linkedin.com/in/harikrishna-hg/",
   twitter: "https://x.com/hrkshnagtm",
@@ -193,86 +204,116 @@ export const profile: Profile = {
   resumeUrl: "/resume.pdf",
 };
 
-const allNavSections: SectionNavItem[] = [
-  { id: "home", label: { en: "Home", ne: "गृहपृष्ठ" } },
-  { id: "projects", label: { en: "Projects", ne: "परियोजनाहरू" } },
-  { id: "research", label: { en: "Research", ne: "अनुसन्धान" } },
-  { id: "notes", label: { en: "Notes", ne: "टिप्पणीहरू" } },
-  { id: "skills", label: { en: "Skills", ne: "सीपहरू" } },
-  { id: "education", label: { en: "Education", ne: "शिक्षा" } },
-  { id: "activities", label: { en: "Activities", ne: "गतिविधिहरू" } },
-  {
-    id: "certifications",
-    label: { en: "Certifications", ne: "प्रमाणपत्रहरू" },
+/** Heading and navigation label of every section. */
+const sectionLabels: Record<SectionId, Bi> = {
+  home: { en: "Home", ne: "गृहपृष्ठ" },
+  experience: { en: "Experience", ne: "अनुभव" },
+  projects: { en: "Projects", ne: "परियोजनाहरू" },
+  skills: { en: "Skills", ne: "सीपहरू" },
+  education: { en: "Education", ne: "शिक्षा" },
+  certifications: {
+    en: "Awards & Certifications",
+    ne: "पुरस्कार र प्रमाणपत्रहरू",
   },
-  { id: "languages", label: { en: "Languages", ne: "भाषाहरू" } },
-  { id: "contact", label: { en: "Contact", ne: "सम्पर्क" } },
+  activities: { en: "Activities", ne: "गतिविधिहरू" },
+  research: { en: "Research", ne: "अनुसन्धान" },
+  notes: { en: "Notes", ne: "टिप्पणीहरू" },
+  languages: { en: "Languages", ne: "भाषाहरू" },
+  contact: { en: "Contact", ne: "सम्पर्क" },
+};
+
+/**
+ * Order of sections on the page and in the navigation, the single source of
+ * truth for both. Ordered for a reviewer's scan: who → what you did → proof →
+ * skills → credentials → extras → contact.
+ */
+const sectionOrder: SectionId[] = [
+  "home",
+  "experience",
+  "projects",
+  "skills",
+  "education",
+  "certifications",
+  "activities",
+  "research",
+  "notes",
+  "languages",
+  "contact",
 ];
 
-function buildHomeContacts(p: Profile): ContactItem[] {
-  const items: ContactItem[] = [];
-  if (p.email) {
-    items.push({
-      label: { en: "Email", ne: "इमेल" },
-      href: `mailto:${p.email}`,
-      icon: "mail",
-    });
-  }
-  if (p.github)
-    items.push({ label: bi("GitHub"), href: p.github, icon: "github" });
-  if (p.linkedin)
-    items.push({ label: bi("LinkedIn"), href: p.linkedin, icon: "linkedin" });
-  if (p.twitter)
-    items.push({ label: bi("Twitter"), href: p.twitter, icon: "twitter" });
-  if (p.website)
-    items.push({
-      label: { en: "Website", ne: "वेबसाइट" },
-      href: p.website,
-      icon: "globe",
-    });
-  return items;
+/** The heading / navigation label of a section. */
+export const sectionLabel = (id: SectionId): Bi => sectionLabels[id];
+
+type ContactKey =
+  | "phone"
+  | "email"
+  | "github"
+  | "linkedin"
+  | "twitter"
+  | "website"
+  | "resume";
+
+/** Every contact method derived from `profile`; missing fields stay undefined. */
+function buildContacts(p: Profile): Record<ContactKey, ContactItem | undefined> {
+  return {
+    phone: p.phone
+      ? {
+          label: bi(p.phone),
+          href: `tel:${p.phone.replace(/\s+/g, "")}`,
+          icon: "phone",
+        }
+      : undefined,
+    email: p.email
+      ? { label: bi(p.email), href: `mailto:${p.email}`, icon: "mail" }
+      : undefined,
+    github: p.github
+      ? { label: bi("GitHub"), href: p.github, icon: "github" }
+      : undefined,
+    linkedin: p.linkedin
+      ? { label: bi("LinkedIn"), href: p.linkedin, icon: "linkedin" }
+      : undefined,
+    twitter: p.twitter
+      ? { label: bi("Twitter"), href: p.twitter, icon: "twitter" }
+      : undefined,
+    website: p.website
+      ? { label: { en: "Website", ne: "वेबसाइट" }, href: p.website, icon: "globe" }
+      : undefined,
+    resume: p.resumeUrl
+      ? { label: { en: "Resume", ne: "रिजुमे" }, href: p.resumeUrl, icon: "resume" }
+      : undefined,
+  };
 }
 
-function buildContacts(p: Profile): ContactItem[] {
-  const items: ContactItem[] = [];
-  if (p.email) {
-    items.push({ label: bi(p.email), href: `mailto:${p.email}`, icon: "mail" });
-  }
-  if (p.github)
-    items.push({ label: bi("GitHub"), href: p.github, icon: "github" });
-  if (p.linkedin)
-    items.push({ label: bi("LinkedIn"), href: p.linkedin, icon: "linkedin" });
-  if (p.twitter)
-    items.push({ label: bi("Twitter"), href: p.twitter, icon: "twitter" });
-  if (p.website)
-    items.push({
-      label: { en: "Website", ne: "वेबसाइट" },
-      href: p.website,
-      icon: "globe",
-    });
-  if (p.resumeUrl) {
-    items.push({
-      label: { en: "Resume", ne: "रिजुमे" },
-      href: p.resumeUrl,
-      icon: "resume",
-    });
-  }
-  return items;
-}
+const profileContacts = buildContacts(profile);
 
-/** Extra contact methods that are not part of `profile` (e.g. a phone number). */
+const present = (items: (ContactItem | undefined)[]): ContactItem[] =>
+  items.filter((item): item is ContactItem => item !== undefined);
+
+/** Extra contact methods that are not part of `profile`. */
 export const extraContacts: ContactItem[] = [];
 
-export const homeContact: ContactItem[] = buildHomeContacts(profile);
+/**
+ * Secondary links under the hero: social profiles only, so they don't compete
+ * with the two buttons. Email and the CV are those buttons; the phone number
+ * and website live in the Contact section.
+ */
+export const homeContact: ContactItem[] = present([
+  profileContacts.github,
+  profileContacts.linkedin,
+  profileContacts.twitter,
+]);
+
+/** File name the CV is saved under when downloaded. */
+export const resumeFileName = `${profile.name.replace(/\s+/g, "-")}-CV.pdf`;
 
 export const bio: BiList = {
   en: [
-    "I'm a software developer based in Nepal with experience across full stack web development, cloud technologies, database management, and cybersecurity fundamentals. I build modern web applications with React, Next.js, and .NET, backed by SQL Server and REST APIs.",
-    "I graduated in 2024 with a Bachelor's degree in Computer Science, and I work across the stack — from responsive front ends to APIs, databases, and deployment on AWS and Microsoft Azure. Secure software development matters to me: authentication and authorization, OWASP Top 10 awareness, and practical security best practices are part of how I build.",
+    "Software Developer with hands-on experience building, deploying, and maintaining production web applications in C#, ASP.NET Core, PHP/Laravel, SQL Server, and MySQL.",
+    "Delivered two institutional platforms now live in production — a university-wide examination management system and a bilingual news portal — and tested and loaded university data into UGC Nepal's national HEMIS API. Strong in database design, role-based access control, API testing, and full-stack delivery.",
   ],
   ne: [
-    "म नेपालमा आधारित सफ्टवेयर डेभलपर हुँ, जसको अनुभव फुल स्ट्याक वेब डेभलपमेन्ट, क्लाउड प्रविधि, डेटाबेस व्यवस्थापन र साइबर सुरक्षाका आधारहरूमा छ। React, Next.js र .NET मा आधुनिक वेब एप्लिकेसन बनाउँछु, जसको आधार SQL Server र REST API हुन्।",
-    "मैले २०२४ मा कम्प्युटर साइन्समा स्नातक उपाधि प्राप्त गरेको छु र स्ट्याकका हरेक तहमा काम गर्छु — रेस्पोन्सिभ फ्रन्टएन्डदेखि API, डेटाबेस र AWS तथा Microsoft Azure मा डिप्लोयमेन्टसम्म। सुरक्षित सफ्टवेयर विकास मेरो लागि महत्त्वपूर्ण छ: प्रमाणीकरण र प्राधिकरण, OWASP Top 10 चेतना, र व्यावहारिक सुरक्षा सर्वोत्तम अभ्यासहरू मेरो निर्माण शैलीको भाग हुन्।",
+    "C#, ASP.NET Core, PHP/Laravel, SQL Server र MySQL मा उत्पादन वेब एप्लिकेसन निर्माण, डिप्लोय र मर्मत गर्ने व्यावहारिक अनुभव भएको सफ्टवेयर डेभलपर।",
+    "विश्वविद्यालयव्यापी परीक्षा व्यवस्थापन प्रणाली र द्विभाषिक समाचार पोर्टल गरी उत्पादनमा चलिरहेका दुई संस्थागत प्लेटफर्महरू डेलिभर गरेको छु। UGC नेपालको राष्ट्रिय HEMIS API का लागि विश्वविद्यालयको डेटा परीक्षण र लोडिङ, डेटाबेस डिजाइन, भूमिका-आधारित पहुँच नियन्त्रण र API परीक्षणमा बलियो अनुभव छ।",
   ],
 };
 
@@ -315,29 +356,26 @@ export const bio: BiList = {
  *     links: [ { label: bi("Write-up"), href: "https://…" } ],
  *   }
  */
-export const projects: Project[] = [
+const projectCatalog: Project[] = [
   {
-    id: "yatayat",
-    name: "Yatayat",
+    id: "hemis-api-validation",
+    name: "HEMIS (UGC Nepal) — API Integration Testing & Validation",
     date: "2025",
     description: {
-      en: "Transportation management system built with Next.js and React, featuring real-time vehicle tracking, route optimization, and a responsive interface.",
-      ne: "Next.js र React मा निर्मित यातायात व्यवस्थापन प्रणाली — रियल-टाइम सवारी ट्र्याकिङ, रुट अप्टिमाइजेसन र रेस्पोन्सिभ इन्टरफेससहित।",
+      en: "Tested and validated Far Western University's integration with UGC Nepal's Higher Education Management Information System API.",
+      ne: "UGC नेपालको उच्च शिक्षा व्यवस्थापन सूचना प्रणाली API सँग सुदूरपश्चिम विश्वविद्यालयको एकीकरण परीक्षण र प्रमाणीकरण।",
     },
-    tags: ["Next.js", "React", "Tailwind CSS"],
-    thumb: "/projects/yatayat.png",
-    link: "https://yatayat.vercel.app",
-    github: "https://github.com/Harikrishna-HG",
+    tags: ["UGC HEMIS REST API", "Postman", "JSON", "SQL"],
     tldr: {
-      en: "A transportation management platform for planning routes, tracking vehicles in real time, and managing transit operations.",
-      ne: "रुट योजना, रियल-टाइम सवारी ट्र्याकिङ र यातायात सञ्चालन व्यवस्थापन गर्ने प्लेटफर्म।",
+      en: "API testing, deployment validation, master-data loading, and reconciliation for university HEMIS integration.",
+      ne: "विश्वविद्यालय HEMIS एकीकरणका लागि API परीक्षण, डिप्लोयमेन्ट प्रमाणीकरण, मास्टर डेटा लोडिङ र मिलान।",
     },
     body: [
       {
         type: "p",
         content: {
-          en: "Yatayat is a full-featured transportation management system built with Next.js and React. It helps operators manage routes, schedules, and live vehicle tracking through a clean, responsive interface.",
-          ne: "यातायात Next.js र React मा बनेको पूर्ण सुविधायुक्त यातायात व्यवस्थापन प्रणाली हो। यसले सञ्चालकहरूलाई रुट, समयतालिका र प्रत्यक्ष सवारी ट्र्याकिङ सफा र रेस्पोन्सिभ इन्टरफेसमार्फत व्यवस्थापन गर्न मद्दत गर्छ।",
+          en: "Tested university-level v1.0 and campus-level v1.3 HEMIS flows in deployment and production IP-whitelisted environments.",
+          ne: "डिप्लोयमेन्ट र उत्पादन IP-whitelisted वातावरणमा विश्वविद्यालय-स्तर v1.0 र क्याम्पस-स्तर v1.3 HEMIS फ्लो परीक्षण गरियो।",
         },
       },
       { type: "h2", content: { en: "Highlights", ne: "मुख्य विशेषताहरू" } },
@@ -345,91 +383,40 @@ export const projects: Project[] = [
         type: "ul",
         items: {
           en: [
-            "Real-time vehicle tracking and status updates.",
-            "Route planning and optimization tools.",
-            "Responsive dashboard that works across devices.",
-            "Component-driven architecture with reusable UI primitives.",
+            "Authenticated against the live API and exercised GET, POST, and PATCH requests.",
+            "Loaded and verified faculties, programs, batches, departments, sections, and campus records.",
+            "Validated student lifecycle and employee payloads against field-level rules and response codes.",
+            "Reconciled loaded data with UGC factsheet reports.",
           ],
           ne: [
-            "रियल-टाइम सवारी ट्र्याकिङ र स्थिति अपडेट।",
-            "रुट योजना र अप्टिमाइजेसन उपकरणहरू।",
-            "सबै उपकरणमा चल्ने रेस्पोन्सिभ ड्यासबोर्ड।",
-            "पुनः प्रयोग गर्न मिल्ने UI कम्पोनेन्टहरूको आर्किटेक्चर।",
-          ],
-        },
-      },
-      { type: "h2", content: { en: "Stack", ne: "प्रविधि" } },
-      {
-        type: "p",
-        content: {
-          en: "Built with <strong>Next.js</strong>, <strong>React</strong>, and <strong>Tailwind CSS</strong>, deployed on Vercel.",
-          ne: "<strong>Next.js</strong>, <strong>React</strong> र <strong>Tailwind CSS</strong> मा निर्मित, Vercel मा डिप्लोय गरिएको।",
-        },
-      },
-    ],
-  },
-  {
-    id: "ecommerce",
-    name: "E-Commerce Platform",
-    date: "2024",
-    description: {
-      en: "Full-stack e-commerce solution with payment integration, inventory management, and an admin dashboard.",
-      ne: "पेमेन्ट इन्टिग्रेसन, इन्भेन्टरी व्यवस्थापन र एडमिन ड्यासबोर्ड सहितको फुल-स्ट्याक ई-कमर्स समाधान।",
-    },
-    tags: ["React", "Node.js", "MongoDB"],
-    github: "https://github.com/Harikrishna-HG",
-    tldr: {
-      en: "A full-stack storefront with cart, checkout, payments, inventory management, and an admin dashboard.",
-      ne: "कार्ट, चेकआउट, पेमेन्ट, इन्भेन्टरी व्यवस्थापन र एडमिन ड्यासबोर्ड सहितको फुल-स्ट्याक स्टोरफ्रन्ट।",
-    },
-    body: [
-      {
-        type: "p",
-        content: {
-          en: "A complete e-commerce platform covering the customer storefront and an administrative back office.",
-          ne: "ग्राहक स्टोरफ्रन्ट र प्रशासनिक ब्याक अफिस दुवै समेट्ने पूर्ण ई-कमर्स प्लेटफर्म।",
-        },
-      },
-      { type: "h2", content: { en: "Highlights", ne: "मुख्य विशेषताहरू" } },
-      {
-        type: "ul",
-        items: {
-          en: [
-            "Product catalog with search and filtering.",
-            "Cart and checkout flow with payment integration.",
-            "Inventory and order management for admins.",
-            "REST API backend with authentication.",
-          ],
-          ne: [
-            "खोज र फिल्टर सहितको उत्पादन क्याटलग।",
-            "पेमेन्ट इन्टिग्रेसन सहितको कार्ट र चेकआउट।",
-            "एडमिनका लागि इन्भेन्टरी र अर्डर व्यवस्थापन।",
-            "प्रमाणीकरण सहितको REST API ब्याकएन्ड।",
+            "लाइभ API मा प्रमाणीकरण गरी GET, POST र PATCH अनुरोध परीक्षण।",
+            "फ्याकल्टी, कार्यक्रम, ब्याच, विभाग, सेक्सन र क्याम्पस रेकर्ड लोड तथा प्रमाणीकरण।",
+            "विद्यार्थी जीवनचक्र र कर्मचारी payload लाई field-level नियम तथा response code अनुसार प्रमाणीकरण।",
+            "लोड गरिएको डेटा UGC factsheet रिपोर्टसँग मिलान।",
           ],
         },
       },
     ],
   },
   {
-    id: "task-management",
-    name: "Task Management App",
-    date: "2024",
+    id: "fwu-emis",
+    name: "FWU Examination Management Information System (EMIS)",
+    date: "2025 — 2026",
     description: {
-      en: "Collaborative task manager with real-time updates, team features, and productivity analytics.",
-      ne: "रियल-टाइम अपडेट, टिम सुविधा र उत्पादकत्व विश्लेषण सहितको सहयोगी टास्क म्यानेजर।",
+      en: "University-wide examination management platform covering registration, examination cycles, college administration, and academic programs.",
+      ne: "दर्ता, परीक्षा चक्र, कलेज प्रशासन र शैक्षिक कार्यक्रम समेट्ने विश्वविद्यालयव्यापी परीक्षा व्यवस्थापन प्लेटफर्म।",
     },
-    tags: ["TypeScript", "Express", "PostgreSQL"],
-    github: "https://github.com/Harikrishna-HG",
+    tags: ["ASP.NET Core", "C#", "Entity Framework Core", "SQL Server", "Identity"],
     tldr: {
-      en: "A collaborative project and task manager with real-time updates and productivity insights.",
-      ne: "रियल-टाइम अपडेट र उत्पादकत्व जानकारी सहितको सहयोगी परियोजना तथा कार्य व्यवस्थापक।",
+      en: "A production examination platform with policy-based authorization, normalized schemas, scheduling, results, and reporting workflows.",
+      ne: "नीति-आधारित प्राधिकरण, सामान्यीकृत स्किमा, समयतालिका, नतिजा र रिपोर्टिङ वर्कफ्लो भएको उत्पादन परीक्षा प्लेटफर्म।",
     },
     body: [
       {
         type: "p",
         content: {
-          en: "A task management application designed for teams, supporting boards, assignments, and progress tracking.",
-          ne: "टिमका लागि बनाइएको टास्क व्यवस्थापन एप्लिकेसन, जसमा बोर्ड, असाइनमेन्ट र प्रगति ट्र्याकिङ समर्थित छ।",
+          en: "Designed and delivered an active production system protecting examination records across university, board, and college roles.",
+          ne: "विश्वविद्यालय, बोर्ड र कलेजका भूमिकाबीच परीक्षा रेकर्ड सुरक्षित गर्ने उत्पादन प्रणाली डिजाइन र डेलिभर गरियो।",
         },
       },
       { type: "h2", content: { en: "Highlights", ne: "मुख्य विशेषताहरू" } },
@@ -437,16 +424,53 @@ export const projects: Project[] = [
         type: "ul",
         items: {
           en: [
-            "Real-time updates across clients.",
-            "Team collaboration with roles and assignments.",
-            "Productivity analytics and reporting.",
-            "Type-safe API written in TypeScript on Express.",
+            "Implemented policy-based authorization and role-based access control.",
+            "Built normalized relational schemas and exam scheduling, results, and reporting workflows.",
+            "Earlier release used Laravel 11, PHP 8.2+, MySQL, Blade, and PHPUnit/Pest.",
           ],
           ne: [
-            "क्लाइन्टहरूमा रियल-टाइम अपडेट।",
-            "भूमिका र असाइनमेन्ट सहितको टिम सहयोग।",
-            "उत्पादकत्व विश्लेषण र रिपोर्टिङ।",
-            "Express मा TypeScript मा लेखिएको टाइप-सेफ API।",
+            "नीति-आधारित प्राधिकरण र भूमिका-आधारित पहुँच नियन्त्रण कार्यान्वयन।",
+            "सामान्यीकृत relational schema तथा परीक्षा समयतालिका, नतिजा र रिपोर्टिङ वर्कफ्लो निर्माण।",
+            "अघिल्लो रिलिजमा Laravel 11, PHP 8.2+, MySQL, Blade र PHPUnit/Pest प्रयोग।",
+          ],
+        },
+      },
+    ],
+  },
+  {
+    id: "sankalp-khabar",
+    name: "Sankalp Khabar — Bilingual National News Portal",
+    date: "2025 — Present",
+    description: {
+      en: "Production bilingual Nepali/English news portal with editorial workflows, reader accounts, advertising, and SEO-friendly publishing.",
+      ne: "सम्पादकीय वर्कफ्लो, पाठक खाता, विज्ञापन र SEO-मैत्री प्रकाशन भएको उत्पादन द्विभाषिक नेपाली/अंग्रेजी समाचार पोर्टल।",
+    },
+    tags: ["Laravel", "PHP", "MySQL", "Blade", "Bootstrap", "Apache"],
+    tldr: {
+      en: "A deployed national news platform with content management, localization, reader accounts, and advertisement tracking.",
+      ne: "कन्टेन्ट व्यवस्थापन, स्थानीयकरण, पाठक खाता र विज्ञापन ट्र्याकिङसहितको डिप्लोय गरिएको राष्ट्रिय समाचार प्लेटफर्म।",
+    },
+    body: [
+      {
+        type: "p",
+        content: {
+          en: "Built and deployed a bilingual portal with news, business, lifestyle, entertainment, opinion, technology, and sports sections.",
+          ne: "समाचार, व्यापार, जीवनशैली, मनोरञ्जन, विचार, प्रविधि र खेलकुद सेक्सनसहितको द्विभाषिक पोर्टल निर्माण र डिप्लोय गरियो।",
+        },
+      },
+      { type: "h2", content: { en: "Highlights", ne: "मुख्य विशेषताहरू" } },
+      {
+        type: "ul",
+        items: {
+          en: [
+            "Implemented article authoring, image handling, category/navigation management, and trending/latest feeds.",
+            "Added registration, login, password reset, and advertisement click tracking.",
+            "Deployed on Apache/Linux with secure sessions and Nepali/English localization.",
+          ],
+          ne: [
+            "लेख लेखन, तस्बिर व्यवस्थापन, श्रेणी/नेभिगेसन व्यवस्थापन तथा trending/latest feed कार्यान्वयन।",
+            "दर्ता, लगइन, पासवर्ड रिसेट र विज्ञापन click tracking थप।",
+            "सुरक्षित session र नेपाली/अंग्रेजी localization सहित Apache/Linux मा डिप्लोय।",
           ],
         },
       },
@@ -574,6 +598,8 @@ export const projects: Project[] = [
   },
 ];
 
+export const projects = projectCatalog.slice(0, 3);
+
 /**
  * Research interests. These are topics of curiosity, NOT a claim of expertise,
  * certifications, or completed research — the `note` makes that explicit and is
@@ -667,361 +693,64 @@ export const readingNotes: {
 
 export const skills: SkillGroup[] = [
   {
-    category: { en: "Frontend", ne: "फ्रन्टएन्ड" },
+    category: { en: "Programming Languages", ne: "प्रोग्रामिङ भाषाहरू" },
     keywords: [
+      "C#",
+      "PHP",
+      "Python",
       "HTML5",
       "CSS3",
       "JavaScript",
-      "TypeScript",
-      "React.js",
-      "Next.js",
-      "Responsive Web Design",
+      "SQL",
     ],
   },
   {
-    category: { en: "Backend", ne: "ब्याकएन्ड" },
-    keywords: ["C#", "ASP.NET MVC", "ASP.NET Core", ".NET 9", "REST APIs"],
+    category: { en: "Frameworks & Libraries", ne: "फ्रेमवर्क र लाइब्रेरीहरू" },
+    keywords: [
+      "ASP.NET Core",
+      ".NET 9",
+      "Laravel 11",
+      "Entity Framework Core",
+      "Razor Pages",
+      "React",
+      "Bootstrap",
+      "Tailwind CSS",
+      "Blade",
+    ],
   },
   {
     category: { en: "Databases", ne: "डेटाबेसहरू" },
-    keywords: ["SQL Server", "SSMS", "Database Design", "Query Optimization"],
+    keywords: ["SQL Server", "MySQL", "MongoDB", "Database Design", "Indexing", "Query Optimization"],
   },
   {
-    category: { en: "Cloud & DevOps", ne: "क्लाउड र DevOps" },
+    category: { en: "Tools & Platforms", ne: "उपकरण र प्लेटफर्महरू" },
     keywords: [
-      "AWS",
-      "Microsoft Azure",
       "Git",
       "GitHub",
-      "CI/CD Concepts",
-      "Deployment & Hosting",
-    ],
-  },
-  {
-    category: { en: "Tools", ne: "उपकरणहरू" },
-    keywords: [
+      "Jira",
+      "Postman",
       "Visual Studio",
       "Visual Studio Code",
-      "Postman",
-      "GitHub Actions",
+      "Linux/Apache",
+      "Kestrel",
+      "AWS",
+      "Microsoft Azure",
     ],
   },
   {
-    category: { en: "Cybersecurity", ne: "साइबर सुरक्षा" },
+    category: { en: "Practices", ne: "अभ्यासहरू" },
     keywords: [
-      "Cybersecurity Fundamentals",
-      "Secure Software Development",
-      "OWASP Top 10",
-      "Authentication & Authorization",
-      "Security Best Practices",
-      "Vulnerability Awareness",
+      "REST APIs",
+      "MVC",
+      "OOP",
+      "Role-based access control",
+      "Manual & API testing",
+      "Data validation",
+      "Unit testing",
+      "Code review",
     ],
   },
 ];
-
-export type ChipColor = {
-  bg: string;
-  text: string;
-  darkBg: string;
-  darkText: string;
-};
-
-export const skillColors: Record<string, ChipColor> = {
-  JavaScript: {
-    bg: "#fef9c3",
-    text: "#854d0e",
-    darkBg: "#3d2e00",
-    darkText: "#fde68a",
-  },
-  TypeScript: {
-    bg: "#dbeafe",
-    text: "#1d4ed8",
-    darkBg: "#1e3358",
-    darkText: "#93c5fd",
-  },
-  Python: {
-    bg: "#e8f0fe",
-    text: "#2a56c6",
-    darkBg: "#1e3a5f",
-    darkText: "#93c5fd",
-  },
-  Java: {
-    bg: "#fff0e0",
-    text: "#c05700",
-    darkBg: "#3d1f00",
-    darkText: "#fdba74",
-  },
-  "C++": {
-    bg: "#e0e7ff",
-    text: "#4338ca",
-    darkBg: "#1e1b4b",
-    darkText: "#a5b4fc",
-  },
-  React: {
-    bg: "#cffafe",
-    text: "#0e7490",
-    darkBg: "#0c2a3d",
-    darkText: "#67e8f9",
-  },
-  "Next.js": {
-    bg: "#e0e7ff",
-    text: "#4338ca",
-    darkBg: "#1e1b4b",
-    darkText: "#a5b4fc",
-  },
-  "Vue.js": {
-    bg: "#dcfce7",
-    text: "#15803d",
-    darkBg: "#052e16",
-    darkText: "#86efac",
-  },
-  HTML5: {
-    bg: "#fff7ed",
-    text: "#c2410c",
-    darkBg: "#3d1500",
-    darkText: "#fb923c",
-  },
-  CSS3: {
-    bg: "#dbeafe",
-    text: "#1d4ed8",
-    darkBg: "#1e3a5f",
-    darkText: "#93c5fd",
-  },
-  "Tailwind CSS": {
-    bg: "#cffafe",
-    text: "#0369a1",
-    darkBg: "#0c2a3d",
-    darkText: "#7dd3fc",
-  },
-  "Node.js": {
-    bg: "#dcfce7",
-    text: "#166534",
-    darkBg: "#052e16",
-    darkText: "#86efac",
-  },
-  Express: {
-    bg: "#f1f5f9",
-    text: "#475569",
-    darkBg: "#1e293b",
-    darkText: "#94a3b8",
-  },
-  "REST APIs": {
-    bg: "#ede9fe",
-    text: "#5b21b6",
-    darkBg: "#2e1065",
-    darkText: "#c4b5fd",
-  },
-  Authentication: {
-    bg: "#fef3c7",
-    text: "#92400e",
-    darkBg: "#3d2000",
-    darkText: "#fde68a",
-  },
-  MongoDB: {
-    bg: "#dcfce7",
-    text: "#15803d",
-    darkBg: "#052e16",
-    darkText: "#86efac",
-  },
-  PostgreSQL: {
-    bg: "#dbeafe",
-    text: "#1e40af",
-    darkBg: "#1e3a5f",
-    darkText: "#93c5fd",
-  },
-  MySQL: {
-    bg: "#f1f5f9",
-    text: "#475569",
-    darkBg: "#1e293b",
-    darkText: "#94a3b8",
-  },
-  Redis: {
-    bg: "#fee2e2",
-    text: "#dc2626",
-    darkBg: "#3f0000",
-    darkText: "#fca5a5",
-  },
-  Git: {
-    bg: "#fff0e0",
-    text: "#c05700",
-    darkBg: "#3d1f00",
-    darkText: "#fdba74",
-  },
-  GitHub: {
-    bg: "#f3f4f6",
-    text: "#374151",
-    darkBg: "#1f2937",
-    darkText: "#d1d5db",
-  },
-  Docker: {
-    bg: "#dbeafe",
-    text: "#2563eb",
-    darkBg: "#1e3a8a",
-    darkText: "#93c5fd",
-  },
-  "VS Code": {
-    bg: "#cffafe",
-    text: "#0e7490",
-    darkBg: "#0c2a3d",
-    darkText: "#67e8f9",
-  },
-  Vercel: {
-    bg: "#f3f4f6",
-    text: "#374151",
-    darkBg: "#1f2937",
-    darkText: "#d1d5db",
-  },
-  AWS: {
-    bg: "#fff7ed",
-    text: "#c2410c",
-    darkBg: "#3d1500",
-    darkText: "#fb923c",
-  },
-  "CI/CD": {
-    bg: "#ccfbf1",
-    text: "#0d9488",
-    darkBg: "#022c22",
-    darkText: "#5eead4",
-  },
-  "React.js": {
-    bg: "#cffafe",
-    text: "#0e7490",
-    darkBg: "#0c2a3d",
-    darkText: "#67e8f9",
-  },
-  "Responsive Web Design": {
-    bg: "#dbeafe",
-    text: "#1d4ed8",
-    darkBg: "#1e3358",
-    darkText: "#93c5fd",
-  },
-  "C#": {
-    bg: "#e0e7ff",
-    text: "#4338ca",
-    darkBg: "#1e1b4b",
-    darkText: "#a5b4fc",
-  },
-  "ASP.NET MVC": {
-    bg: "#ede9fe",
-    text: "#5b21b6",
-    darkBg: "#2e1065",
-    darkText: "#c4b5fd",
-  },
-  "ASP.NET Core": {
-    bg: "#fee2e2",
-    text: "#dc2626",
-    darkBg: "#3f0000",
-    darkText: "#fca5a5",
-  },
-  ".NET 9": {
-    bg: "#e0e7ff",
-    text: "#4338ca",
-    darkBg: "#1e1b4b",
-    darkText: "#a5b4fc",
-  },
-  "SQL Server": {
-    bg: "#fff0e0",
-    text: "#c05700",
-    darkBg: "#3d1f00",
-    darkText: "#fdba74",
-  },
-  SSMS: {
-    bg: "#f1f5f9",
-    text: "#475569",
-    darkBg: "#1e293b",
-    darkText: "#94a3b8",
-  },
-  "Database Design": {
-    bg: "#dcfce7",
-    text: "#15803d",
-    darkBg: "#052e16",
-    darkText: "#86efac",
-  },
-  "Query Optimization": {
-    bg: "#ccfbf1",
-    text: "#0d9488",
-    darkBg: "#022c22",
-    darkText: "#5eead4",
-  },
-  "Microsoft Azure": {
-    bg: "#dbeafe",
-    text: "#1d4ed8",
-    darkBg: "#1e3a5f",
-    darkText: "#93c5fd",
-  },
-  "CI/CD Concepts": {
-    bg: "#ccfbf1",
-    text: "#0d9488",
-    darkBg: "#022c22",
-    darkText: "#5eead4",
-  },
-  "Deployment & Hosting": {
-    bg: "#f3f4f6",
-    text: "#374151",
-    darkBg: "#1f2937",
-    darkText: "#d1d5db",
-  },
-  "Visual Studio": {
-    bg: "#ede9fe",
-    text: "#5b21b6",
-    darkBg: "#2e1065",
-    darkText: "#c4b5fd",
-  },
-  "Visual Studio Code": {
-    bg: "#dbeafe",
-    text: "#1d4ed8",
-    darkBg: "#1e3a5f",
-    darkText: "#93c5fd",
-  },
-  Postman: {
-    bg: "#fff7ed",
-    text: "#c2410c",
-    darkBg: "#3d1500",
-    darkText: "#fb923c",
-  },
-  "GitHub Actions": {
-    bg: "#f3f4f6",
-    text: "#374151",
-    darkBg: "#1f2937",
-    darkText: "#d1d5db",
-  },
-  "Cybersecurity Fundamentals": {
-    bg: "#fee2e2",
-    text: "#dc2626",
-    darkBg: "#3f0000",
-    darkText: "#fca5a5",
-  },
-  "Secure Software Development": {
-    bg: "#dcfce7",
-    text: "#15803d",
-    darkBg: "#052e16",
-    darkText: "#86efac",
-  },
-  "OWASP Top 10": {
-    bg: "#fef9c3",
-    text: "#854d0e",
-    darkBg: "#3d2e00",
-    darkText: "#fde68a",
-  },
-  "Authentication & Authorization": {
-    bg: "#fef3c7",
-    text: "#92400e",
-    darkBg: "#3d2000",
-    darkText: "#fde68a",
-  },
-  "Security Best Practices": {
-    bg: "#e0e7ff",
-    text: "#4338ca",
-    darkBg: "#1e1b4b",
-    darkText: "#a5b4fc",
-  },
-  "Vulnerability Awareness": {
-    bg: "#fee2e2",
-    text: "#dc2626",
-    darkBg: "#3f0000",
-    darkText: "#fca5a5",
-  },
-};
 
 export const education: EducationItem[] = [
   {
@@ -1029,180 +758,206 @@ export const education: EducationItem[] = [
       en: "Far Western University",
       ne: "Far Western University",
     },
-    date: { en: "2020 — 2024", ne: "2020 — 2024" },
+    date: { en: "2021 — 2024", ne: "२०२१ — २०२४" },
     degree: {
-      en: "Bachelor's Degree in Computer Science",
-      ne: "कम्प्युटर साइन्समा स्नातक",
+      en: "Bachelor of Science in Computer Science and Information Technology (BSc CSIT)",
+      ne: "कम्प्युटर साइन्स एण्ड इन्फर्मेसन टेक्नोलोजीमा विज्ञान स्नातक (BSc CSIT)",
     },
-    location: { en: "Nepal", ne: "नेपाल" },
+    location: { en: "Mahendranagar, Nepal", ne: "महेन्द्रनगर, नेपाल" },
     coursework: [
-      "Data Structures",
-      "Algorithms",
-      "Databases",
-      "Operating Systems",
-      "Web Development",
+      "Database Management Systems",
+      "Object-Oriented Programming",
+      "Data Structures & Algorithms",
+      "Software Engineering",
     ],
     highlights: {
       en: [
-        "Graduated in 2024 with a Bachelor's degree in Computer Science.",
-        "Coursework in data structures, databases, operating systems, and web development.",
+        "Graduated in 2024 with a Bachelor of Science in Computer Science and Information Technology.",
       ],
       ne: [
-        "२०२४ मा कम्प्युटर साइन्समा स्नातक उपाधि प्राप्त।",
-        "डेटा संरचना, डेटाबेस, अपरेटिङ सिस्टम र वेब डेभलपमेन्टको पाठ्यक्रम।",
+        "२०२४ मा कम्प्युटर साइन्स एण्ड इन्फर्मेसन टेक्नोलोजीमा विज्ञान स्नातक उपाधि प्राप्त।",
       ],
-    },
-  },
-  {
-    institution: {
-      en: "Secondary Education",
-      ne: "माध्यमिक शिक्षा",
-    },
-    date: { en: "Completed", ne: "सम्पन्न" },
-    degree: {
-      en: "High School — Science & Mathematics",
-      ne: "उच्च माध्यमिक — विज्ञान र गणित",
-    },
-    location: { en: "Nepal", ne: "नेपाल" },
-    highlights: {
-      en: ["Built a foundation in science and mathematics."],
-      ne: ["विज्ञान र गणितमा आधार स्थापित गरेको।"],
     },
   },
 ];
 
+/** Jobs and internships, shown in the "Experience" section. */
+export const experience: ActivityItem[] = [
+  {
+    name: { en: "Global Space Pvt. Ltd.", ne: "Global Space Pvt. Ltd." },
+    role: { en: "Software Developer", ne: "सफ्टवेयर डेभलपर" },
+    location: { en: "Nepal", ne: "नेपाल" },
+    date: { en: "July 2024 — August 2026", ne: "जुलाई २०२४ — अगस्ट २०२६" },
+    highlights: {
+      en: [
+        "Develop and maintain web applications using ASP.NET Core, C#, SQL Server, Laravel, and modern front-end technologies.",
+        "Design and optimize database schemas and queries for reporting, transactional workflows, and growing data volumes.",
+        "Implement authentication, authorization, and role-based access control to secure application data and user workflows.",
+        "Participate in code reviews, debugging, performance tuning, deployment, and post-release maintenance.",
+      ],
+      ne: [
+        "ASP.NET Core, C#, SQL Server, Laravel र आधुनिक फ्रन्टएन्ड प्रविधिबाट वेब एप्लिकेसन विकास र मर्मत।",
+        "रिपोर्टिङ, ट्रान्जेक्सनल वर्कफ्लो र बढ्दो डेटा भोल्युमका लागि डेटाबेस स्किमा र क्वेरी डिजाइन तथा अप्टिमाइजेसन।",
+        "एप्लिकेसन डेटा र प्रयोगकर्ता वर्कफ्लो सुरक्षित गर्न प्रमाणीकरण, प्राधिकरण र भूमिका-आधारित पहुँच नियन्त्रण कार्यान्वयन।",
+        "कोड समीक्षा, डिबगिङ, प्रदर्शन सुधार, डिप्लोयमेन्ट र पोस्ट-रिलिज मर्मतमा सहभागिता।",
+      ],
+    },
+  },
+  {
+    name: { en: "CodSoft", ne: "CodSoft" },
+    role: { en: "Software Development Intern", ne: "सफ्टवेयर डेभलपमेन्ट इन्टर्न" },
+    location: { en: "Remote", ne: "रिमोट" },
+    date: { en: "1 month internship", ne: "१ महिनाको इन्टर्नशिप" },
+    highlights: {
+      en: [
+        "Developed and tested web application modules across front-end and back-end layers.",
+        "Fixed defects and improved UI consistency and usability across application screens.",
+        "Worked with Git-based version control, code review, and collaborative development workflows.",
+      ],
+      ne: [
+        "फ्रन्टएन्ड र ब्याकएन्ड तहमा वेब एप्लिकेसन मोड्युल विकास र परीक्षण।",
+        "बग फिक्स गरी एप्लिकेसन स्क्रिनको UI एकरूपता र प्रयोगयोग्यता सुधार।",
+        "Git-आधारित भर्सन कन्ट्रोल, कोड समीक्षा र सहकार्यात्मक विकासमा काम।",
+      ],
+    },
+  },
+];
+
+/** Conferences, workshops, and community roles, shown in "Activities". */
 export const activities: ActivityItem[] = [
   {
-    name: {
-      en: "Open Source Contributions",
-      ne: "खुला स्रोत योगदान",
-    },
-    role: { en: "Contributor", ne: "योगदानकर्ता" },
-    location: { en: "Remote", ne: "रिमोट" },
-    date: { en: "2023 — Present", ne: "2023 — हालसम्म" },
-    link: {
-      label: { en: "GitHub", ne: "GitHub" },
-      href: "https://github.com/Harikrishna-HG",
-    },
+    name: { en: "2nd International Conference on Heritage, Innovation and Transformation", ne: "Heritage, Innovation and Transformation सम्बन्धी दोस्रो अन्तर्राष्ट्रिय सम्मेलन" },
+    role: { en: "IT Support", ne: "IT Support" },
+    location: { en: "FWU + IIT Roorkee", ne: "FWU + IIT Roorkee" },
+    date: { en: "February 2025", ne: "फेब्रुअरी २०२५" },
     highlights: {
-      en: [
-        "Contribute bug fixes, features, and documentation to JavaScript and TypeScript projects.",
-        "Review issues and test pull requests from other contributors.",
-      ],
-      ne: [
-        "JavaScript र TypeScript परियोजनामा बग फिक्स, सुविधा र डकुमेन्टेसन योगदान गर्ने।",
-        "अन्य योगदानकर्ताका समस्या समीक्षा र पुल रिक्वेस्ट परीक्षण गर्ने।",
-      ],
+      en: ["Provided technical and on-site IT support for the conference."],
+      ne: ["सम्मेलनका लागि प्राविधिक तथा स्थलमै IT Support प्रदान।"],
     },
     photos: [
       {
-        src: "/activities/photo-1.png",
-        caption: { en: "Contribution graph", ne: "योगदान ग्राफ" },
-      },
-      {
-        src: "/activities/photo-2.png",
-        caption: { en: "Pull request review", ne: "पुल रिक्वेस्ट समीक्षा" },
+        src: "/activities/IT-Support.jpg",
+        caption: {
+          en: "Certificate of Appreciation — IT Support, 7–9 February 2025",
+          ne: "प्रशंसा-पत्र — IT Support, ७–९ फेब्रुअरी २०२५",
+        },
       },
     ],
   },
   {
-    name: { en: "University Tech Club", ne: "विश्वविद्यालय टेक क्लब" },
-    role: { en: "Member", ne: "सदस्य" },
-    location: {
-      en: "Far Western University",
-      ne: "सुदूरपश्चिम विश्वविद्यालय",
-    },
-    date: { en: "2023 — Present", ne: "2023 — हालसम्म" },
+    name: { en: "3rd International Conference on Heritage, Innovation and Transformation", ne: "Heritage, Innovation and Transformation सम्बन्धी तेस्रो अन्तर्राष्ट्रिय सम्मेलन" },
+    role: { en: "Technical Assistant", ne: "प्राविधिक सहायक" },
+    location: { en: "FWU + Nepal Materials Science Society", ne: "FWU + Nepal Materials Science Society" },
+    date: { en: "February 2026", ne: "फेब्रुअरी २०२६" },
     highlights: {
-      en: [
-        "Take part in workshops, study groups, and coding sessions.",
-        "Help peers get started with web development and version control.",
-      ],
-      ne: [
-        "कार्यशाला, अध्ययन समूह र कोडिङ सत्रमा सहभागी हुने।",
-        "साथीहरूलाई वेब डेभलपमेन्ट र भर्सन कन्ट्रोल सुरु गर्न सहयोग गर्ने।",
-      ],
+      en: ["Supported conference technology and technical operations."],
+      ne: ["सम्मेलनको प्रविधि र प्राविधिक सञ्चालनमा सहयोग।"],
     },
     photos: [
       {
-        src: "/activities/photo-2.png",
-        caption: { en: "Club workshop", ne: "क्लब कार्यशाला" },
-      },
-      {
-        src: "/activities/photo-2.png",
-        caption: { en: "Club workshop", ne: "क्लब कार्यशाला" },
+        src: "/activities/technical-assistant-third-international-conference.jpeg",
+        caption: {
+          en: "Certificate of Appreciation — Technical Assistant, 17–19 February 2026",
+          ne: "प्रशंसा-पत्र — प्राविधिक सहायक, १७–१९ फेब्रुअरी २०२६",
+        },
       },
     ],
   },
   {
-    name: { en: "Hackathons", ne: "ह्याकाथनहरू" },
-    role: { en: "Participant", ne: "सहभागी" },
-    date: { en: "2024", ne: "2024" },
-    highlights: {
-      en: [
-        "Built working prototypes under tight deadlines in small teams.",
-        "Collaborated on product ideas, design, and implementation.",
-      ],
-      ne: [
-        "छोटो समयसीमाभित्र सानो टिममा काम गर्ने प्रोटोटाइप बनाएको।",
-        "उत्पादन विचार, डिजाइन र कार्यान्वयनमा सहकार्य गरेको।",
-      ],
+    name: { en: "7-Day Jira Workshop", ne: "७-दिने Jira कार्यशाला" },
+    role: { en: "Workshop Coordinator", ne: "कार्यशाला संयोजक" },
+    location: { en: "Delta Dynamics Academy", ne: "Delta Dynamics Academy" },
+    date: {
+      en: "January 31 — February 6, 2026",
+      ne: "जनवरी ३१ — फेब्रुअरी ६, २०२६",
     },
-  },
-  {
-    name: {
-      en: "Freelance Web Development",
-      ne: "फ्रिलान्स वेब डेभलपमेन्ट",
-    },
-    role: { en: "Freelance Developer", ne: "फ्रिलान्स डेभलपर" },
-    date: { en: "2023 — Present", ne: "2023 — हालसम्म" },
-    highlights: {
-      en: [
-        "Designed and delivered responsive websites for small businesses.",
-        "Handled requirements, build, and deployment end to end.",
-      ],
-      ne: [
-        "साना व्यवसायका लागि रेस्पोन्सिभ वेबसाइट डिजाइन र डेलिभरी गरेको।",
-        "आवश्यकता, निर्माण र डिप्लोयमेन्ट सुरुदेखि अन्त्यसम्म सम्हालेको।",
-      ],
-    },
+    photos: [
+      {
+        src: "/activities/workshop-coordinator-delta.png",
+        caption: {
+          en: "Certificate of Appreciation — Workshop Coordinator",
+          ne: "प्रशंसा-पत्र — कार्यशाला संयोजक",
+        },
+      },
+    ],
   },
 ];
 
 export const certifications: AwardItem[] = [
   {
-    year: "2024",
-    title: "Full Stack Web Development",
-    awarder: "Coursera",
+    year: "2026",
+    title: "Startup Grant for Innovative IT Solutions",
+    awarder: "University Grants Commission (UGC) Nepal",
   },
   {
-    year: "2024",
-    title: "React — The Complete Guide",
-    awarder: "Udemy",
+    year: "2025",
+    title: "Delta Ambassador 2025 (Cohort 1)",
+    awarder: "Delta Dynamics Academy",
+    photos: [
+      {
+        src: "/certifications/ambassador-delta.jpg",
+        caption: {
+          en: "Delta Ambassador 2025 — Cohort 1 announcement",
+          ne: "डेल्टा एम्बेसडर २०२५ — कोहर्ट १ घोषणा",
+        },
+      },
+    ],
   },
   {
-    year: "2023",
-    title: "JavaScript Algorithms and Data Structures",
-    awarder: "freeCodeCamp",
+    year: "2025",
+    title: "AWS Cloud Club Representative",
+    awarder: "AWS Cloud Club",
+    photos: [
+      {
+        src: "/certifications/aws-cr.jpg",
+        caption: {
+          en: "College Representative — Far-Western University Central Branch",
+          ne: "कलेज प्रतिनिधि — सुदूरपश्चिम विश्वविद्यालय केन्द्रीय शाखा",
+        },
+      },
+    ],
   },
   {
-    year: "2023",
-    title: "AWS Certified Cloud Practitioner",
-    awarder: "Amazon Web Services",
+    year: "2025",
+    title: "Workshop on Artificial Intelligence",
+    awarder: "Central Department of CSIT, Far Western University",
   },
   {
-    year: "2023",
-    title: "TypeScript for Professionals",
-    awarder: "Udemy",
+    year: "2025",
+    title: "Digital Repository Project",
+    awarder: "Learn and Earn Program, Far Western University",
+    photos: [
+      {
+        src: "/certifications/certification-learn-and-earn.jpg",
+        caption: {
+          en: "Certificate of Completion — 11 May 2025",
+          ne: "समापन प्रमाणपत्र — ११ मे २०२५",
+        },
+      },
+      {
+        src: "/certifications/learn-and-earn.jpeg",
+        caption: {
+          en: "Certificate ceremony with fellow Learn and Earn participants",
+          ne: "Learn and Earn सहभागीहरूसँग प्रमाणपत्र वितरण समारोह",
+        },
+      },
+    ],
   },
   {
-    year: "2023",
-    title: "Node.js — The Complete Guide",
-    awarder: "Udemy",
+    year: "2026",
+    title: "Aspire Leaders Program (40 hours)",
+    awarder: "Aspire Institute",
   },
 ];
 
 export const languages: LanguageItem[] = [
+  {
+    name: { en: "Nepali", ne: "नेपाली" },
+    level: {
+      en: "Native",
+      ne: "मातृभाषा",
+    },
+  },
   {
     name: { en: "English", ne: "अंग्रेजी" },
     level: {
@@ -1211,17 +966,14 @@ export const languages: LanguageItem[] = [
     },
   },
   {
-    name: { en: "Nepali", ne: "नेपाली" },
-    level: { en: "Native speaker", ne: "मातृभाषी" },
-  },
-  {
     name: { en: "Hindi", ne: "हिन्दी" },
     level: { en: "Conversational", ne: "कुराकानी स्तर" },
   },
 ];
 
+/** All contact methods, as listed in the Contact section. */
 export const contacts: ContactItem[] = [
-  ...buildContacts(profile),
+  ...present(Object.values(profileContacts)),
   ...extraContacts,
 ];
 
@@ -1232,6 +984,7 @@ export const contacts: ContactItem[] = [
  */
 export const sectionAvailability: Record<SectionId, boolean> = {
   home: true,
+  experience: experience.length > 0,
   projects: projects.length > 0,
   research: researchInterests.interests.length > 0,
   notes: readingNotes.items.length > 0,
@@ -1243,16 +996,16 @@ export const sectionAvailability: Record<SectionId, boolean> = {
   contact: contacts.length > 0,
 };
 
-export const navSections: SectionNavItem[] = allNavSections.filter(
-  (section) => sectionAvailability[section.id],
-);
+/** Sections that have content, in page order. Drives both the page and the nav. */
+export const navSections: SectionNavItem[] = sectionOrder
+  .filter((id) => sectionAvailability[id])
+  .map((id) => ({ id, label: sectionLabels[id] }));
 
 export const ui = {
   sections: { en: "Sections", ne: "खण्डहरू" },
   menu: { en: "Menu", ne: "मेनु" },
   darkMode: { en: "Dark mode", ne: "डार्क मोड" },
   lightMode: { en: "Light mode", ne: "लाइट मोड" },
-  toggleDark: { en: "Toggle dark mode", ne: "डार्क मोड बदल्नुहोस्" },
   details: { en: "Details", ne: "विवरण" },
   showMore: { en: "Show more", ne: "थप हेर्नुहोस्" },
   showLess: { en: "Show less", ne: "कम हेर्नुहोस्" },
@@ -1286,6 +1039,7 @@ export const ui = {
   },
   relevantCoursework: { en: "Relevant coursework", ne: "सम्बन्धित पाठ्यक्रम" },
   downloadCv: { en: "Download CV", ne: "CV डाउनलोड गर्नुहोस्" },
+  emailMe: { en: "Email me", ne: "इमेल गर्नुहोस्" },
   close: { en: "Close", ne: "बन्द गर्नुहोस्" },
   viewLarger: { en: "View larger image", ne: "ठूलो तस्बिर हेर्नुहोस्" },
 } satisfies Record<string, Bi>;

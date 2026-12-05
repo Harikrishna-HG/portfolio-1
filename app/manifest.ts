@@ -1,11 +1,12 @@
 import type { MetadataRoute } from "next";
+import { profile } from "@/lib/data";
+import { siteDescription } from "@/lib/site";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "Harikrishna Gautam | Portfolio",
-    short_name: "Harikrishna Gautam",
-    description:
-      "Portfolio of Harikrishna Gautam — full stack developer and software engineer.",
+    name: `${profile.name} | Portfolio`,
+    short_name: profile.name,
+    description: siteDescription,
     start_url: "/",
     display: "standalone",
     background_color: "#ffffff",

@@ -14,6 +14,36 @@ import { researchStatusLabels, ui } from "@/lib/data";
 import { useLang, useT } from "@/components/LanguageProvider";
 import { gsap, prefersReducedMotion, useIsoLayoutEffect } from "@/lib/gsap";
 
+const INLINE_TOKEN = /(\*\*[^*]+\*\*|\[[^\]]+\]\([^)\s]+\))/g;
+const SAFE_HREF = /^(https?:\/\/|mailto:)/i;
+
+/**
+ * Renders paragraph text with two inline marks, `**bold**` and
+ * `[label](https://…)`, as React elements. React escapes everything else, so
+ * content can never inject HTML, and links are limited to http(s) and mailto.
+ */
+function InlineText({ text }: { text: string }) {
+  return text.split(INLINE_TOKEN).map((part, index) => {
+    const bold = /^\*\*([^*]+)\*\*$/.exec(part);
+    if (bold) return <strong key={index}>{bold[1]}</strong>;
+    const link = /^\[([^\]]+)\]\(([^)\s]+)\)$/.exec(part);
+    if (link && SAFE_HREF.test(link[2])) {
+      const external = !link[2].toLowerCase().startsWith("mailto:");
+      return (
+        <a
+          key={index}
+          href={link[2]}
+          target={external ? "_blank" : undefined}
+          rel={external ? "noopener noreferrer" : undefined}
+        >
+          {link[1]}
+        </a>
+      );
+    }
+    return part;
+  });
+}
+
 function renderBlock(block: ProjectBodyBlock, index: number, lang: Lang) {
   switch (block.type) {
     case "h2":
@@ -24,11 +54,9 @@ function renderBlock(block: ProjectBodyBlock, index: number, lang: Lang) {
       );
     case "p":
       return (
-        <p
-          className="modal-p"
-          key={index}
-          dangerouslySetInnerHTML={{ __html: block.content[lang] }}
-        />
+        <p className="modal-p" key={index}>
+          <InlineText text={block.content[lang]} />
+        </p>
       );
     case "ul":
       return (
@@ -174,7 +202,10 @@ export default function ProjectModal({
     const ctx = gsap.context(() => {
       gsap
         .timeline({ defaults: { ease: "power3.out" } })
-        .fromTo(overlay, { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.3 })
+        // `opacity`, not `autoAlpha`, on the overlay and the header: autoAlpha
+        // starts them at visibility:hidden, and a hidden close button cannot
+        // take focus, so the dialog would open without moving focus into it.
+        .fromTo(overlay, { opacity: 0 }, { opacity: 1, duration: 0.3 })
         .fromTo(
           panel,
           { xPercent: 100 },
@@ -183,8 +214,8 @@ export default function ProjectModal({
         )
         .fromTo(
           [".modal-date", ".modal-title", ".modal-close"],
-          { autoAlpha: 0, y: 14 },
-          { autoAlpha: 1, y: 0, duration: 0.4, stagger: 0.06 },
+          { opacity: 0, y: 14 },
+          { opacity: 1, y: 0, duration: 0.4, stagger: 0.06 },
           0.2,
         )
         .fromTo(
@@ -212,8 +243,8 @@ export default function ProjectModal({
         )
         .fromTo(
           closeBtn,
-          { autoAlpha: 0, y: -8 },
-          { autoAlpha: 1, y: 0, duration: 0.3 },
+          { opacity: 0, y: -8 },
+          { opacity: 1, y: 0, duration: 0.3 },
           0.2,
         );
     });
@@ -464,7 +495,9 @@ export default function ProjectModal({
         ? createPortal(
             <div
               className="lightbox-overlay lightbox-overlay--project"
-              role="presentation"
+              role="dialog"
+              aria-modal="true"
+              aria-label={`${project.name} — ${t(ui.viewLarger)}`}
               onClick={(event) => {
                 event.stopPropagation();
                 closeCloseUp();

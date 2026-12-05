@@ -5,9 +5,9 @@ import Image from "next/image";
 import Section from "@/components/Section";
 import ProjectModal from "@/components/ProjectModal";
 import {
-  navSections,
   projects,
   researchStatusLabels,
+  sectionLabel,
   type Project,
   ui,
 } from "@/lib/data";
@@ -15,6 +15,12 @@ import { useLang, useT } from "@/components/LanguageProvider";
 import { gsap, prefersReducedMotion, useIsoLayoutEffect } from "@/lib/gsap";
 
 const INITIAL_COUNT = 4;
+
+/**
+ * Filters only earn their space when there is enough to filter. Below this
+ * many projects the filter row and the result count are not rendered.
+ */
+const FILTER_MIN_PROJECTS = 8;
 
 /**
  * Filter options, derived from the tags that actually appear on projects and
@@ -77,11 +83,7 @@ function ProjectCard({
             sizes="(min-width: 1100px) 25vw, (min-width: 700px) 33vw, (min-width: 480px) 50vw, 100vw"
           />
         </div>
-      ) : (
-        <div className="project-thumb-placeholder" aria-hidden="true">
-          <span>{project.name}</span>
-        </div>
-      )}
+      ) : null}
       <div className="project-body">
         <div className="project-date-col">
           <span>{project.date}</span>
@@ -155,12 +157,13 @@ export default function Projects() {
     : projects;
   const visible = activeTag || expanded ? matches : matches.slice(0, INITIAL_COUNT);
   const hasMore = !activeTag && projects.length > INITIAL_COUNT;
-  const showFilters = FILTER_TAGS.length > 1;
+  const showFilters =
+    projects.length >= FILTER_MIN_PROJECTS && FILTER_TAGS.length > 1;
 
-  const projectsLabel = navSections.find((s) => s.id === "projects")?.label ?? ui.sections;
+  const projectsLabel = sectionLabel("projects");
 
   return (
-    <Section id="projects" label={projectsLabel} wide>
+    <Section id="projects" label={projectsLabel}>
       {showFilters ? (
         <div
           className="project-filters"
@@ -189,9 +192,11 @@ export default function Projects() {
         </div>
       ) : null}
 
-      <p className="project-count" aria-live="polite">
-        {matches.length} {t(projectsLabel)}
-      </p>
+      {showFilters ? (
+        <p className="project-count" aria-live="polite">
+          {matches.length} {t(projectsLabel)}
+        </p>
+      ) : null}
 
       {matches.length === 0 ? (
         <p className="projects-empty">{t(ui.noProjects)}</p>

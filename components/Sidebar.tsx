@@ -6,9 +6,9 @@ import { MoonIcon, SunIcon, MenuIcon, CloseIcon } from "@/components/Icons";
 import { setLang, useLang, useT } from "@/components/LanguageProvider";
 import {
   gsap,
-  MOBILE_TOPBAR_OFFSET,
   isMobile,
   prefersReducedMotion,
+  topbarHeight,
   useIsoLayoutEffect,
 } from "@/lib/gsap";
 
@@ -19,11 +19,14 @@ export default function Sidebar() {
   const t = useT();
   const rootRef = useRef<HTMLElement>(null);
   const toggleRef = useRef<HTMLButtonElement>(null);
+  const menuBtnRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
     const sectionIds = navSections.map((s) => s.id);
+    let frame = 0;
 
     const updateActive = () => {
+      frame = 0;
       const offset = 120;
       let current = sectionIds[0];
       for (const id of sectionIds) {
@@ -36,20 +39,27 @@ export default function Sidebar() {
       setActive(current);
     };
 
-    const raf = requestAnimationFrame(updateActive);
-    window.addEventListener("scroll", updateActive, { passive: true });
-    window.addEventListener("resize", updateActive);
+    // Measure at most once per frame, however many scroll events fire.
+    const schedule = () => {
+      if (!frame) frame = requestAnimationFrame(updateActive);
+    };
+
+    schedule();
+    window.addEventListener("scroll", schedule, { passive: true });
+    window.addEventListener("resize", schedule);
     return () => {
-      cancelAnimationFrame(raf);
-      window.removeEventListener("scroll", updateActive);
-      window.removeEventListener("resize", updateActive);
+      cancelAnimationFrame(frame);
+      window.removeEventListener("scroll", schedule);
+      window.removeEventListener("resize", schedule);
     };
   }, []);
 
   useEffect(() => {
     if (!menuOpen) return;
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setMenuOpen(false);
+      if (event.key !== "Escape") return;
+      setMenuOpen(false);
+      menuBtnRef.current?.focus();
     };
     const onResize = () => {
       if (!window.matchMedia("(max-width: 768px)").matches) setMenuOpen(false);
@@ -124,7 +134,7 @@ export default function Sidebar() {
     if (!target) return;
     event.preventDefault();
     setMenuOpen(false);
-    const offset = isMobile() ? MOBILE_TOPBAR_OFFSET : 0;
+    const offset = isMobile() ? topbarHeight() : 0;
     gsap.to(window, {
       duration: prefersReducedMotion() ? 0 : 0.9,
       ease: "power3.inOut",
@@ -180,6 +190,7 @@ export default function Sidebar() {
         <button
           type="button"
           className="menu-toggle"
+          ref={menuBtnRef}
           aria-expanded={menuOpen}
           aria-controls="primary-nav"
           aria-label={t(ui.menu)}
@@ -215,7 +226,6 @@ export default function Sidebar() {
           className="toggle-btn"
           ref={toggleRef}
           onClick={toggleTheme}
-          aria-label={t(ui.toggleDark)}
         >
           <span className="theme-when-light">
             <MoonIcon />
