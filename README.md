@@ -777,6 +777,16 @@ npm run build
 npm run start
 ```
 
+[`.github/workflows/deploy.yml`](.github/workflows/deploy.yml) runs lint and a
+build on every pull request, and deploys `main` to Netlify once both pass. It
+needs two repository secrets (Settings → Secrets and variables → Actions):
+
+- `NETLIFY_AUTH_TOKEN` — a Netlify personal access token
+- `NETLIFY_SITE_ID` — the project ID from the Netlify project's settings
+
+If the repo is also connected in Netlify, stop its automatic builds there so
+each push doesn't deploy twice.
+
 Set `NEXT_PUBLIC_SITE_URL` for preview deployments so canonical URLs, the
 sitemap, and the share card point at the right host.
 
